@@ -29,6 +29,8 @@ if (operation === 'classic' && !args.includes('--width')) args.push('--width', '
 if (operation !== 'solve' && !args.includes('--seconds')) args.push('--seconds', '441');
 if (operation === 'solve') {
   fs.accessSync(model, fs.constants.R_OK);
+  if (JSON.parse(fs.readFileSync(model)).source?.scope === 'first-region' && !args.includes('--first-region'))
+    args.push('--first-region');
   args.unshift('--model', model);
 }
 fs.mkdirSync(output, {recursive: true});

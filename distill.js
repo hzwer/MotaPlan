@@ -55,7 +55,7 @@ function compact(model, count) {
 
 if (require.main === module) {
   const [input, output, count] = process.argv.slice(2);
-  const model = compact(JSON.parse(fs.readFileSync(input)), Number(count));
+  const model = compact(require('./records').decode(JSON.parse(fs.readFileSync(input))), Number(count));
   fs.writeFileSync(output, JSON.stringify(model), {flag: 'wx'});
   console.log(JSON.stringify({count: model.vectors.length, singletons: model.source.singletons}));
 }

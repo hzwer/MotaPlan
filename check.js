@@ -5,7 +5,15 @@ const assert = require('node:assert/strict');
 const {compact} = require('./distill');
 
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
-const model = JSON.parse(read('model/cases.json'));
+const {encode, decode} = require('./records');
+const data = JSON.parse(read('model/cases.json'));
+const model = decode(data);
+assert.deepEqual(encode(model), data);
+assert.equal(model.source.scope, 'first-region');
+const {audit} = require('./audit');
+const report = audit(model, []);
+assert.ok(report.rows.every(row => !row.afterBoss));
+assert.throws(() => audit(model, [{}]));
 const dimensions = model.schema.names.length;
 assert.equal(model.schema.version, 4);
 assert.equal(model.weights.length, dimensions);
