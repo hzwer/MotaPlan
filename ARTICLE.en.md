@@ -8,6 +8,8 @@ Ten years ago, I tried to write an AI for *Magic Tower*. My hand-coded solver co
 
 GPT wrote the solver. The solver plays without GPT.
 
+![v22 barely reached floor 11 with 2 HP. v182 won with 8,095 HP. v392 finished with 23,883 HP.](climb.svg)
+
 Along the way, GPT kept coming up with hypotheses, designing experiments, and proving itself wrong. Once it backtracked hundreds of actions because it was 6 HP short. Another time, the key to earning more gold was to accept a route that earned *less* gold first. It was doing research inside Magic Tower.
 
 ## The game I grew up with

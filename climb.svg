@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 340" width="1080" height="340" role="img" aria-labelledby="title">
+  <title id="title">MotaPlan · v22: 11F, 2 HP · v182: 50F, 8,095 HP · v392: 50F, 23,883 HP</title>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#101331"/><stop offset=".6" stop-color="#343973"/><stop offset="1" stop-color="#bd6782"/>
+    </linearGradient>
+    <pattern id="stars" width="280" height="232" patternUnits="userSpaceOnUse">
+      <path fill="#adb9eb" d="M24 42h3v3h-3zM67 8h2v2h-2zM238 69h3v3h-3zM94 112h2v2h-2zM204 24h2v2h-2zM8 96h2v2H8z"/>
+      <path fill="#ffe7ac" d="M91 22h2v10h-2zM87 26h10v2H87z"/>
+    </pattern>
+    <pattern id="brick" width="64" height="32" patternUnits="userSpaceOnUse">
+      <rect width="64" height="32" fill="#12162f"/>
+      <path fill="#222747" d="M0 0h30v14H0zM32 0h30v14H32zM0 16h14v14H0zM16 16h30v14H16zM48 16h16v14H48z"/>
+    </pattern>
+    <g id="knight">
+      <path fill="#0a1027" d="M4 0h6v2h2v6h-1v2h2V9h2V7h2V5h3v4h-2v2h-2v2h-2v3h-3v2h1v2H7v-3H5v3H0v-3h1v-4H0V9h3V7H2V3h2z"/>
+      <path fill="#f05354" d="M4 3V1h5v2H6v1H4zM1 10h8v2H4v2H3v3H1z"/>
+      <path fill="#859fc9" d="M4 4h6v1h1v4H4zM5 12h5v4H8v-1H5zM2 18h2v1H2zM8 17h2v2H8z"/>
+      <path fill="#edfaff" d="M4 5h2V4h3v1H7v1H4zM4 7h1v2H4zM6 12h3v2H6zM13 12v-2h2V8h2V6h2v2h-2v2h-2v2z"/>
+      <path fill="#192341" d="M7 6h5v2H7z"/>
+      <path fill="#ffce62" d="M8 6h1v2H8zM10 6h1v2h-1zM10 10h2v2h2v2h-2v-1h-2zM9 14h2v2H9z"/>
+    </g>
+    <g id="slime">
+      <path fill="#101733" d="M0 5h1V3h2V1h3V0h6v1h2v2h2v2h1v4h-2v1H2V9H0z"/>
+      <path fill="#38aca7" d="M1 5h1V3h2V2h2V1h5v1h2v1h2v2h1v3h-2v1H3V8H1z"/>
+      <path fill="#73efb1" d="M2 5h1V3h2V2h6v1h2v3h-2v1H3V6H2z"/>
+      <path fill="#e2ffcd" d="M6 2h4v1H6zM10 3h2v1h-2z"/>
+      <path fill="#111a37" d="M4 4h1v2H4zM7 4h1v2H7z"/>
+    </g>
+    <g id="tower">
+      <path fill="#141833" d="M0 0h4v3h3V0h4v3h3V0h4v7h-2v17H2V7H0z"/>
+      <path fill="#6974a2" d="M1 1h2v3h5V1h2v3h5V1h2v5H1zM3 7h12v17H3z"/>
+      <path fill="#b4c4eb" d="M1 5h14v1H1zM3 7h3v17H3zM6 11h2v1H6zM6 20h3v1H6z"/>
+      <path fill="#353c69" d="M12 7h3v17h-3zM8 9h3v6H8z"/>
+      <path fill="#ffdd87" d="M9 10h1v4H9z"/>
+    </g>
+    <clipPath id="frame"><rect width="1080" height="340" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1080" height="340" fill="url(#night)"/>
+    <rect width="1080" height="260" fill="url(#stars)"/>
+    <g shape-rendering="crispEdges">
+      <path fill="#ffe7ac" d="M963 30h36v5h10v6h6v10h5v36h-5v9h-6v7h-10v5h-36v-5h-10v-7h-6v-9h-5V51h5V41h6v-6h10z"/>
+      <path fill="#3b396b" d="M0 171h25v-22h18v22h24v28h68v-13h36v-12h28v-13h21v-18h22v26h17v13h26v-24h32v-24h18v-16h18v26h22v19h21v30h109v-20h69v-16h37v-24h39v-18h28V99h22v24h32v26h52v17h45v-15h58v-21h19v-18h38v23h92v-20h54v192H0z"/>
+      <path fill="#292955" d="M0 222h48v-15h38v12h69v-23h29v17h58v-17h33v-14h41v-18h22v18h22v21h66v-14h45v26h50v-19h60v-20h42v-17h30v23h37v-14h45v-16h55v10h48v-23h48v18h68v-23h126v164H0z"/>
+      <g transform="translate(930 72) scale(4)">
+        <path fill="#171936" d="M6 28V5h5V3h3V0h2v3h3v2h5v23z"/>
+        <path fill="#a3b0dc" d="M7 26V6h6V4h5v2h5v20z"/>
+        <path fill="#393763" d="M16 4h2v2h5v20h-7z"/>
+        <path fill="#ffda79" d="M14 8h2v4h-2zM13 26V16h1v-2h3v2h1v10z"/>
+        <path fill="#fff5bb" d="M15 0v-12h1V0z"/>
+        <path fill="#ff565e" d="M16-12h9v1h5v1h3v1h-2v1h-2v1h2v1h2v1h-9v-1h-8z"/>
+        <use href="#tower" transform="translate(-4 8) scale(.75)"/>
+        <use href="#tower" transform="translate(21 8) scale(.75)"/>
+      </g>
+      <path fill="url(#brick)" stroke="#13132f" stroke-width="4" d="M-4 284H276v-16h24v-16h24v-16h24v-4h280v-16h24v-16h24v-16h24v-4h384v164H-4z"/>
+      <path fill="none" stroke="#9ba7cd" stroke-width="8" d="M0 284H276v-16h24v-16h24v-16h24v-4h280v-16h24v-16h24v-16h24v-4h380"/>
+      <path fill="none" stroke="#ffe0a0" stroke-width="3" d="M0 280H272v-16h24v-16h24v-16h20v-4h308v-16h24v-16h24v-16h24v-4h384"/>
+      <use href="#knight" transform="translate(62 200) scale(4)"/>
+      <use href="#slime" transform="translate(182 240) scale(4)"/>
+      <use href="#knight" transform="translate(428 148) scale(4)"/>
+      <use href="#knight" transform="translate(768 96) scale(4)"/>
+      <path fill="#ffd26a" d="M137 184h7v17h-7zM137 205h7v7h-7zM849 93h4v16h-4zM843 99h16v4h-16zM870 89h4v10h-4zM867 92h10v4h-10z"/>
+    </g>
+    <g font-family="monospace" font-weight="bold" text-anchor="middle">
+      <g fill="#d1defa" font-size="23">
+        <text x="144" y="122">v22 · 11F</text>
+        <text x="484" y="78">v182 · 50F</text>
+        <text x="790" y="38">v392 · 50F</text>
+      </g>
+      <g font-size="40">
+        <text x="144" y="166" fill="#ff9993">2 HP</text>
+        <text x="484" y="122" fill="#86f2cd">8,095 HP</text>
+        <text x="790" y="82" fill="#ffe48e">23,883 HP</text>
+      </g>
+    </g>
+  </g>
+</svg>
