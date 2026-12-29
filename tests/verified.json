@@ -1,0 +1,36 @@
+{
+  "model_sha256": "fa04f8612a73b521c7f977a27cf219419340ee6483877a5f9ece96a627770bed",
+  "runs": {
+    "hp": {
+      "hp": 23883, "atk": 404, "def": 504, "money": 1488, "moves": 11346, "remaining": 0,
+      "errors": ["error is not a function"], "yellow_keys": 0,
+      "route_sha256": "55bb54d528dbb9342a719dea6667a4a14d08a00eea6023742ac027d054bcc142"
+    },
+    "atk": {
+      "hp": 14455, "atk": 437, "def": 488, "money": 1488, "moves": 11344, "remaining": 0,
+      "errors": ["error is not a function"], "yellow_keys": 0,
+      "route_sha256": "e8d7d73af20d05fa185558e88f2767da809f75c10f00690c56aa50bc2f6fb67e"
+    },
+    "def": {
+      "hp": 14100, "atk": 387, "def": 587, "money": 1199, "moves": 11166, "remaining": 0,
+      "errors": ["error is not a function"], "yellow_keys": 0,
+      "route_sha256": "a7eac794888043fa1e41b4e06f1e62c3c20599a4a66fa8b93a29f9c4600d76c8"
+    },
+    "money": {
+      "hp": 12830, "atk": 384, "def": 504, "money": 8209, "moves": 10969, "remaining": 0,
+      "errors": ["error is not a function"], "yellow_keys": 0,
+      "route_sha256": "85a0103087a6293ec1a46e45e6196670067f3b35b81be4f771179733e2570144"
+    },
+    "yellow_keys": {
+      "hp": 6119, "atk": 382, "def": 500, "money": 944, "moves": 10920, "remaining": 0,
+      "errors": ["error is not a function"], "yellow_keys": 17,
+      "route_sha256": "8aee050b0b1f8bc503fee3246944badc3c4f519490baf1ee1bd54ffcee4bb1e9"
+    },
+    "min_moves": {
+      "hp": 3154, "atk": 386, "def": 483, "money": 3294, "moves": 8071, "remaining": 0,
+      "errors": ["error is not a function"], "yellow_keys": 0,
+      "route_sha256": "a4d7b3445d15f64264d593efaaec22856686fc25808c80934c3989f2a1746081",
+      "monsters": 113, "slimes": 28
+    }
+  }
+}

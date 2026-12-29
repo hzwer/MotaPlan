@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),http=require('http');
-const {goals,slimeIds}=require('../solver/objectives');
+const {goals,slimeIds}=require('../strategy/objectives');
 async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',timeoutSeconds=600,progress=null,metric='hp',controller=null}={}){
  dataRoot=path.resolve(dataRoot);
  metric=metric||JSON.parse(fs.readFileSync(path.join(dataRoot,'objective.json'),'utf8')).metric;

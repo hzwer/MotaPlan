@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 324" width="1080" height="324" role="img" aria-labelledby="title desc">
-  <title id="title">MotaPlan 的六个规划阶段</title>
-  <desc id="desc">从首区近邻排序出发，依次进行束搜索、交易重算、目标选择、扩区与结局修复。检查通过后重放导出，缺少资源时回退重试。</desc>
+  <title id="title">MotaPlan 从新游戏到真结局</title>
+  <desc id="desc">选择目标，枚举可达动作，按估算代价排序，用共享决策树筛选，执行并更新状态。循环直到达成结局，再用原版回放验收。</desc>
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
       <stop stop-color="#101931"/><stop offset="1" stop-color="#233853"/>
@@ -83,14 +83,14 @@
     </g>
     <g text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif">
       <g font-weight="700" font-size="24" fill="#f5f9ff">
-        <text x="100" y="160">首区决策</text><text x="276" y="160">路线搜索</text>
-        <text x="452" y="160">经济规划</text><text x="628" y="160">目标选择</text>
-        <text x="804" y="160">区域扩展</text><text x="980" y="160">结局检查</text>
+        <text x="100" y="160">选择目标</text><text x="276" y="160">生成候选</text>
+        <text x="452" y="160">估算代价</text><text x="628" y="160">筛选动作</text>
+        <text x="804" y="160">执行交互</text><text x="980" y="160">结局验收</text>
       </g>
       <g font-size="18" fill="#afc5df">
-        <text x="100" y="193">贪心拾取与排序</text><text x="276" y="193">束搜索</text>
-        <text x="452" y="193">重算交易</text><text x="628" y="193">评估代价</text>
-        <text x="804" y="193">试用道具</text><text x="980" y="193">核对剧情</text>
+        <text x="100" y="193">从新游戏开始</text><text x="276" y="193">计算可达范围</text>
+        <text x="452" y="193">优先检查近处</text><text x="628" y="193">共享决策树</text>
+        <text x="804" y="193">更新地图与资源</text><text x="980" y="193">原版回放</text>
       </g>
       <path d="M0 220H1080V324H0z" fill="#101b32"/>
       <path d="M0 220H1080M540 244V300" stroke="#384e69" stroke-width="2"/>
@@ -99,8 +99,8 @@
         <path stroke="#75e4ce" d="M627 270l9 10 19-21"/>
       </g>
       <g font-size="21" text-anchor="start">
-        <text x="135" y="279" fill="#f7c971" font-weight="700">资源不足</text>
-        <text x="247" y="279" fill="#d6e2f2">回退存档，补足后重试</text>
+        <text x="135" y="279" fill="#f7c971" font-weight="700">继续探索</text>
+        <text x="247" y="279" fill="#d6e2f2">重新生成可行动作</text>
         <text x="680" y="279" fill="#75e4ce" font-weight="700">达成结局</text>
         <text x="792" y="279" fill="#d6e2f2">重放核对，导出路线</text>
       </g>
