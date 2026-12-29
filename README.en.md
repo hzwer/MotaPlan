@@ -27,6 +27,16 @@ All six runs ended the first time the hero reached the True Ending alive in Pure
 
 These scores show what the agent can reproduce on the same map. They don't establish performance on unfamiliar maps or prove global optimality.
 
+### How much can shopping alone change?
+
+Keeping all 11,346 steps of the `hp` route fixed, the [shop optimizer](tools/shops.js) uses dynamic programming to compare buying HP, attack, defense, or nothing at each visit. Three separate replays in the original game beat the corresponding scores above: **24,757 HP (+874), 606 defense (+19), and 8,368 gold (+159)**. This offline step leaves the default policy unchanged.
+
+After generating the `health` route in the example below, run the following command with a new output directory. It writes one `.h5route` file per objective.
+
+```bash
+node tools/shops.js runs/health/route.h5route.json runs/shops
+```
+
 ## Record a winning route as an MP4
 
 `route.h5route.json` contains game inputs, not video. The easiest way to make a video is to let the original game play back the route and record the browser window with [OBS Studio](https://obsproject.com/).
