@@ -56,13 +56,17 @@ function optimize(route) {
   return states.filter(game => game.flags.won && game.flags.TE && game.hp > 0);
 }
 
-const [input, output] = process.argv.slice(2);
-if (!input || !output) throw Error('Usage: node tools/shops.js <route.h5route.json> <new-folder>');
-const states = optimize(JSON.parse(fs.readFileSync(input, 'utf8')));
-assert(states.length, 'No surviving true ending');
-fs.mkdirSync(output);
-for (const goal of ['hp', 'atk', 'def', 'money']) {
-  const best = states.sort((left, right) => right[goal] - left[goal] || right.hp - left.hp)[0];
-  fs.writeFileSync(path.join(output, `${goal}.h5route`), JSON.stringify(best.exportH5Route()));
-  console.log(goal, best[goal]);
+if (require.main === module) {
+  const [input, output] = process.argv.slice(2);
+  if (!input || !output) throw Error('Usage: node tools/shops.js <route.h5route.json> <new-folder>');
+  const states = optimize(JSON.parse(fs.readFileSync(input, 'utf8')));
+  assert(states.length, 'No surviving true ending');
+  fs.mkdirSync(output);
+  for (const goal of ['hp', 'atk', 'def', 'money']) {
+    const best = states.sort((left, right) => right[goal] - left[goal] || right.hp - left.hp)[0];
+    fs.writeFileSync(path.join(output, `${goal}.h5route`), JSON.stringify(best.exportH5Route()));
+    console.log(goal, best[goal]);
+  }
 }
+
+module.exports = {optimize};

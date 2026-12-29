@@ -1,5 +1,13 @@
 {
   "model_sha256": "fa04f8612a73b521c7f977a27cf219419340ee6483877a5f9ece96a627770bed",
+  "refined": {
+    "hp": {"hp": 24977, "route_sha256": "65f91e575b2702984a73d05633b7526ed6dba603c3e9634caedda63872c392a0"},
+    "atk": {"atk": 437, "route_sha256": "e8d7d73af20d05fa185558e88f2767da809f75c10f00690c56aa50bc2f6fb67e"},
+    "def": {"def": 606, "route_sha256": "2bac3e49e9151772f6ab35b4b9a1d159a09403c72581b7b9e075e8c271247c04"},
+    "money": {"money": 8368, "route_sha256": "25aedc35a8cd64fcc79cc9d924801e6971bc571e02fc39d25a6db9fb404554f0"},
+    "yellow_keys": {"yellow_keys": 18, "route_sha256": "0dfb0fabe2a864d608cee5f090fc61d88d92f3b775ce3e920de19ff735fad502"},
+    "min_moves": {"moves": 7786, "monsters": 113, "slimes": 28, "route_sha256": "927eadd09a53380448d73045fbe55cdec8a0695b7219f9baca8a6c5fe833bf93"}
+  },
   "runs": {
     "hp": {
       "hp": 23883, "atk": 404, "def": 504, "money": 1488, "moves": 11346, "remaining": 0,

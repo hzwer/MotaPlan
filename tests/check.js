@@ -13,6 +13,13 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const digest = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 assert.equal(digest(path.join(root, 'model/policy.json')), verified.model_sha256);
 const text = read('README.md');
+if (process.argv[2] === '--refined') {
+  const folder = path.resolve(process.argv[3]);
+  for (const [goal, run] of Object.entries(verified.refined)) {
+    assert.equal(digest(path.join(folder, `${goal}.h5route`)), run.route_sha256, goal);
+  }
+  console.log('Matched all six refined replays');
+}
 const documented = [...text.matchAll(/^\|[^|]+([↑↓])\s*\|[^|]*\d[^|]*\|\s*`(\w+)`\s*\|$/gm)];
 assert.equal(goals.length, 8);
 assert.deepEqual(documented.map(match => match[2]).sort(), [...goals].sort());
@@ -62,7 +69,7 @@ assert.equal(tryPickup(() => {}, false), null);
 assert.equal(start.items.yellowKey, 0);
 console.log(`Checked ${goals.length} scores, ${links} code links, safe pickups and module imports`);
 
-if (process.argv[2]) {
+if (process.argv[2] && process.argv[2] !== '--refined') {
   const folder = path.resolve(process.argv[2]);
   const {scores} = JSON.parse(fs.readFileSync(path.join(folder, 'COMPLETE.json')));
   for (const [goal, run] of Object.entries(verified.runs)) {
