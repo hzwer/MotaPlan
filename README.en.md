@@ -1,61 +1,12 @@
-# MotaPlan · AI Takes On the 50-Floor Magic Tower
+# MotaPlan
 
 [简体中文](README.md) · English
 
-**When you played Magic Tower as a kid, how much HP did you have left after beating the final boss?** We gave the same AI a few different challenges: finish with as much HP as possible, save more yellow keys, and even keep more slimes alive until the end.
+MotaPlan is an agent for the 50-floor version of Magic Tower. It splits the game into two problems: **the policy decides what to interact with next, and the navigator decides how to get there.** The policy uses a shared decision tree to filter actions, while the navigator searches the map for a feasible path.
 
-Try these two questions from actual runs. No installation needed. Expand each answer to see how you did.
+All eight objectives share [one model](model/policy.json). Starting from a new game, the agent repeatedly generates candidates from the current state, ranks them by estimated cost, and executes the first action the tree accepts. It observes the map again after each interaction without reading previous plans, saved games, or replays.
 
-### Floor 20: Is 687 HP enough to fight the vampire?
-
-![The hero has 687 HP, 72 attack, and 62 defense. The vampire has 444 HP, 199 attack, and 66 defense.](duel.svg)
-
-The hero strikes first. The two sides then take turns, each dealing damage equal to their attack minus the opponent's defense. There's a **cross** in your inventory that doubles your attack against vampires. Do you fight now or head downstairs for a potion?
-
-<details>
-<summary><b>See the fight, hit by hit</b></summary>
-
-**The hero wins on the sixth strike with 2 HP left.**
-
-- Each strike deals `72 × 2 − 66 = 78` damage. After five strikes, the vampire has 54 HP left.
-- Each counterattack deals `199 − 62 = 137` damage. After five counterattacks, the hero has `687 − 5 × 137 = 2` HP left.
-- The hero lands the sixth strike before the vampire can hit back.
-
-Still at 2 HP, the hero picks up three yellow keys, three red gems, and three blue gems before drinking three blue potions to reach **1,202 HP**.
-
-This was the third time the hero had fallen to exactly 2 HP in this run. The first two were on floors 7 and 10.
-
-</details>
-
-### Floor 32: What would you buy to finish with more HP?
-
-You have **296 HP**, 118 attack, 180 defense, and 1,539 gold. The next upgrade costs 920 gold, and you can afford only one. Which do you pick?
-
-| A · HP | B · Attack | C · Defense |
-| :---: | :---: | :---: |
-| +1,000 | +8 | +16 |
-
-<details>
-<summary><b>See where two runs diverged</b></summary>
-
-The HP run bought **16 defense**. The attack run bought **8 attack**.
-
-The first 644 interactions were identical. At interaction 645, the hero stood at the same shop counter and made a different choice for the first time. Both runs used [the same tree](model/policy.json). Only the objective changed.
-
-Here's one way to compare the upgrades: if the extra defense saves 16 HP on each future hit, it saves **1,008 HP** after 63 hits. That beats buying HP outright, provided you survive long enough.
-
-The runs also differed in later decisions, so the final gap can't be attributed to this purchase alone.
-
-| Objective | Final HP | Final attack | Final defense |
-| :--- | ---: | ---: | ---: |
-| Maximize HP | **23,883** | 404 | 504 |
-| Maximize attack | 14,455 | **437** | 488 |
-
-</details>
-
-## What happens when you change the objective?
-
-The hero who dropped to 2 HP three times walked out of the tower with **23,883 HP**. In another run, the hero took just **8,071 steps** and left **28 slimes** alive when the final boss fell.
+## Results for all eight objectives
 
 All six runs ended the first time the hero reached the True Ending alive in Pure Mode with normal damage, with no inputs left over. The first five objectives each have a separate run. The last three scores come from the same run. [Scoring and verification](tools/reproduce.js#L16-L48) · [Final stats and replay checksums for all six runs](tests/verified.json)
 
@@ -70,12 +21,11 @@ All six runs ended the first time the hero reached the True Ending alive in Pure
 | Slimes among those survivors ↑ | **28** | `slimes` |
 | Successful moves ↓ | **8,071** | `min_moves` |
 
+**GPT also generated the six winning demonstrations used to train the decision tree.** During development, GPT wrote a solver, refined its algorithms after each trial, and searched for and optimized routes for different objectives. The trainer extracted decision rules from those six plans. During play, the agent neither calls GPT nor reads those plans.
+
 These scores show what the agent can reproduce on the same map. They don't establish performance on unfamiliar maps or prove global optimality.
 
-## Try a run yourself
-
-<details>
-<summary><b>Generate a route, replay it in the original game, or record an MP4</b></summary>
+## Record a winning route as an MP4
 
 `route.h5route.json` contains game inputs, not video. The easiest way to make a video is to let the original game play back the route and record the browser window with [OBS Studio](https://obsproject.com/).
 
@@ -94,31 +44,7 @@ Already have a route? Run only the last command, replacing the source path with 
 
 **3. Export an MP4.** If OBS saves an `.mkv` file, choose **File → Remux Recordings**, select your recording, and convert it to `.mp4`. Remuxing doesn't re-encode the video, so there's no loss of image quality.
 
-</details>
-
-<details>
-<summary><b>Revisit the 920-gold purchase and see which options the AI skipped</b></summary>
-
-With Node.js 22+ and a game51 Ver 3.0 environment ready, run these commands from the repository root. If you already have a `health` or `attack` run, skip the corresponding `solve` command.
-
-```bash
-export MOTA_GAME=/path/to/game-delivery
-export MOTA_OUTPUT="$PWD/runs"
-npm run solve -- health --goal hp
-npm run solve -- attack --goal atk
-npm run explain -- runs/health/RESULT.json 645
-npm run explain -- runs/attack/RESULT.json 645
-```
-
-Compare `实际资源变化` (actual resource changes) in the two outputs first, then look at `首次分叉` (first split). To inspect the vampire fight, change `645` to `503` in the HP command. Only one candidate was available, so the agent didn't consult the tree. These numbers count interactions, not individual moves. Walking ten tiles to open a door counts as one interaction.
-
-</details>
-
-## How it works
-
-**GPT found the routes. A decision tree climbs the tower.** During development, GPT wrote a solver, refined its algorithms after each trial, and searched for and optimized six winning demonstrations across different objectives. A trainer extracted decision rules from those demonstrations. At play time, the agent makes no calls to GPT and reads no saved plans, saved games, or replays.
-
-All eight objectives share [one model](model/policy.json). The policy decides what to interact with next, and the navigator decides how to get there.
+## Core algorithm
 
 ![From objective selection to replay verification in the original game](planner.svg)
 
