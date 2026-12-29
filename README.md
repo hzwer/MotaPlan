@@ -23,6 +23,25 @@ MotaPlan 是一个面向 50 层《魔塔》的智能体。它把游戏拆成两�
 
 表中成绩反映同图复现能力，不代表在陌生地图上的表现，也不证明全局最优。
 
+## 把通关路线录成 MP4
+
+`route.h5route.json` 记录的是游戏操作，不是视频。最简单的做法是让原版游戏自动回放，用 [OBS Studio](https://obsproject.com/) 录下浏览器窗口。
+
+**1. 生成路线。** 以剩余生命 `hp` 为例，在仓库根目录运行（需要 Node.js 22+ 和自行准备的 game51 Ver 3.0 环境）：
+
+```bash
+export MOTA_GAME=/path/to/game-delivery
+export MOTA_OUTPUT="$PWD/runs"
+npm run solve -- health --goal hp
+cp runs/health/route.h5route.json health.h5route
+```
+
+已有路线就只需执行最后一行，把源路径换成你的文件。原版文件选择器只显示 `.h5route`，所以要复制一份去掉 `.json` 后缀。重新求解时请换用新的运行名，并同步修改路径中的 `health`。
+
+**2. 录制回放。** 在浏览器打开同版本的《魔塔》，停在标题画面。在 OBS 添加「窗口采集」，选中浏览器并裁掉地址栏。先在 OBS 点「开始录制」，再在游戏里点「录像回放」，选择 `health.h5route`。建议从 1× 开始，用回放面板的快慢箭头调整速度。通关后停留几秒再停止录制。
+
+**3. 导出 MP4。** 如果 OBS 录出的是 `.mkv`，在「文件」菜单选择「录像转封装（Remux Recordings）」，选中录像并转成 `.mp4`。转封装不重新编码，不会损失画质。
+
 ## 核心算法
 
 ![从目标选择到原版回放](planner.svg)
