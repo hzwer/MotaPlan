@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 324" width="1080" height="324" role="img" aria-labelledby="title desc">
+  <title id="title">MotaPlan 的六个规划阶段</title>
+  <desc id="desc">从首区近邻排序出发，依次进行束搜索、交易重算、目标选择、扩区与结局修复。检查通过后重放导出，缺少资源时回退重试。</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#101931"/><stop offset="1" stop-color="#233853"/>
+    </linearGradient>
+    <pattern id="stars" width="247" height="93" patternUnits="userSpaceOnUse">
+      <path fill="#8ea9cb" d="M14 54h3v3h-3zM146 18h2v2h-2zM75 9h2v2h-2zM207 62h2v2h-2zM107 78h2v2h-2z"/>
+      <path fill="#ffe0a2" d="M185 25h2v8h-2zM182 28h8v2h-8z"/>
+    </pattern>
+    <clipPath id="edge"><rect width="1080" height="324" rx="18"/></clipPath>
+    <g id="arrow" fill="#7facc3">
+      <path d="M-36-2h6v4h-6zm12 0h6v4h-6zm12 0h6v4h-6zM0-2h6v4H0zm12 0h6v4h-6zM22-9h5v4h5v3h4v4h-4v3h-5v4h-5V4h4v-8h-4z"/>
+    </g>
+    <g id="coin" stroke="none">
+      <path fill="#a05134" d="M0 0h10v1h1v3h-1v1H0V4h-1V1h1z"/>
+      <path fill="#f99e39" d="M0 1h10v3H0z"/>
+      <path fill="#ffdb63" d="M0 0h10v1h1v1H-1V1h1z"/>
+      <path fill="#fff3b4" d="M1 0h4v1H1zM1 2h1v2H1zM6 2h1v2H6z"/>
+    </g>
+    <g id="turret">
+      <path fill="#8498c3" d="M0 0h5v10H0z"/>
+      <path fill="#c8d9f2" d="M0 0h2v10H0zM0 5h5v1H0z"/>
+      <path fill="#29335a" d="M2 2h1v2H2z"/>
+      <path fill="#ed6964" d="M-1 0v-1h1v-1h1v-2h1v-2h1v2h1v2h1v1h1v1z"/>
+      <path fill="#ffb276" d="M0-1v-1h1v-2h1v3z"/>
+    </g>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="1080" height="324" fill="url(#sky)"/>
+    <rect width="1080" height="155" fill="url(#stars)" opacity=".7"/>
+    <path fill="#304968" d="M0 82h21V70h19v20h14v18h22v10h52v-14h26V95h21V80h17V70h18v18h17v13h20v16h87v-15h26V91h17v11h15v10h109V98h16V79h17V62h20v15h18v20h22v14h102V95h24V82h17V63h14v16h16v13h19v13h21v13h46v-16h17V88h22V74h14v19h17v18h52V96h35V75h20V61h22V48h12v128H0z" opacity=".45"/>
+    <path fill="#1b2b46" d="M0 112h23v-9h23v13h22v9h108v-9h17v-10h27v13h108v-9h41v7h65v10h81v-13h16v-12h26v13h31v10h91v-14h24v-8h20v15h66v6h63v-16h20V98h24v12h13v8h117v-11h20V94h24v126H0z"/>
+    <g shape-rendering="crispEdges">
+      <use href="#arrow" x="188" y="85"/><use href="#arrow" x="364" y="85"/>
+      <use href="#arrow" x="540" y="85"/><use href="#arrow" x="716" y="85"/>
+      <use href="#arrow" x="892" y="85"/>
+      <g transform="translate(60 44) scale(4)">
+        <path fill="#b47844" d="M2 2h6v1h5V2h6v16h-6v1H7v-1H1V3h1z"/>
+        <path fill="#ffe29c" d="M2 2h5v1h6V2h5v14h-5v1H7v-1H2z"/>
+        <path fill="#ebba77" d="M7 3h2v14H7zM13 2h1v14h-1z"/>
+        <path fill="#8b6046" d="M4 13h2v1H4zM6 11h2v1H6zM9 10h1v1H9zM10 8h2v1h-2z"/>
+        <path fill="#449382" d="M3 7V6h1V4h1v2h1v1zM14 14v-1h1v-2h1v2h1v1z"/>
+        <path fill="#cf5053" d="M12 4h1v1h1v1h1V5h1V4h1v2h-1v1h1v2h-1V8h-1V7h-1v1h-1v1h-1V7h1V6h-1z"/>
+      </g>
+      <g transform="translate(236 44) scale(4)">
+        <path fill="#50aca9" d="M9 17V9H3V5h2v2h10V5h2v4h-6v8z"/>
+        <path fill="#9eecd8" d="M9 14V4h2v10zM3 7h6v1H3zM11 7h6v1h-6z"/>
+        <path fill="#fcd578" d="M8 2h4v4H8zM8 14h4v4H8z"/>
+        <path fill="#72d6c8" d="M2 2h4v4H2zM14 2h4v4h-4zM7 9h6v4H7z"/>
+        <path fill="#edffef" d="M3 3h2v2H3zM15 3h2v2h-2zM9 10h2v2H9zM9 15h2v2H9zM9 3h2v2H9z"/>
+      </g>
+      <g transform="translate(412 44) scale(4)">
+        <use href="#coin" x="3" y="14"/><use href="#coin" x="3" y="10"/><use href="#coin" x="3" y="6"/>
+        <use href="#coin" x="3" y="2"/>
+        <path fill="#a05134" d="M13 8h5v1h1v1h1v6h-1v1h-1v1h-5v-1h-1v-1h-1v-6h1V9h1z"/>
+        <path fill="#ffdc65" d="M13 8h5v1h1v1h1v5h-1v1h-1v1h-5v-1h-1v-1h-1v-5h1V9h1z"/>
+        <path fill="#ec8a32" d="M14 9h3v1h1v5h-1v1h-3v-1h-1v-5h1z"/>
+        <path fill="#fff3bb" d="M15 10h1v5h-1zM12 10h1v3h-1z"/>
+      </g>
+      <g transform="translate(588 44) scale(4)">
+        <path fill="#cbeffe" d="M5 12l10-10h4v4L9 16z"/>
+        <path fill="#6a9dcb" d="M7 14L19 2v4L9 16z"/>
+        <path fill="#fff" d="M5 12L15 2h2L6 13z"/>
+        <path fill="#bd6344" d="M1 17l5-5 3 3-5 5z"/>
+        <path fill="#ffce66" d="M2 9h3v1h1v1h1v1h1v1h1v1h1v1h1v1h1v3H9v-2H8v-1H7v-1H6v-1H5v-1H4v-1H2zM1 16h3v1h1v3H1z"/>
+        <path fill="#fff5bb" d="M2 9h3v1H2zM1 16h3v1H1zM6 3h1v5H6zM4 5h5v1H4z"/>
+      </g>
+      <g transform="translate(764 44) scale(4)">
+        <path fill="#438c91" d="M11 2h7v2h2v7h-2v2h-6v2h-2v3H7v2H2v-4l8-8V4h1z"/>
+        <path fill="#75e4ce" d="M11 1h7v2h2v7h-2v2h-6v2h-2v3H7v2H1v-4l8-8V3h2z"/>
+        <path fill="#192c45" d="M13 4h4v4h-4zM4 17h2v2H4zM7 14h2v2H7z"/>
+        <path fill="#d6ffdd" d="M11 1h7v1h-7zM1 15l8-8v2l-8 8zM3 2h1v5H3zM1 4h5v1H1z"/>
+      </g>
+      <g transform="translate(940 44) scale(4)">
+        <path fill="#f6cd6e" d="M9-2h1v6H9zM10-2h6v2h-2v1h-4z"/>
+        <path fill="#aebfe3" d="M5 4h2v1h2V4h2v1h2V4h2v14H5z"/>
+        <path fill="#637ca6" d="M6 10h8v8H6zM9 6h2v3H9z"/>
+        <path fill="#fff0a7" d="M9 12h2v1h1v5H8v-5h1z"/>
+        <use href="#turret" x="1" y="8"/><use href="#turret" x="14" y="8"/>
+      </g>
+    </g>
+    <g text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif">
+      <g font-weight="700" font-size="24" fill="#f5f9ff">
+        <text x="100" y="160">首区决策</text><text x="276" y="160">路线搜索</text>
+        <text x="452" y="160">经济规划</text><text x="628" y="160">目标选择</text>
+        <text x="804" y="160">区域扩展</text><text x="980" y="160">结局检查</text>
+      </g>
+      <g font-size="18" fill="#afc5df">
+        <text x="100" y="193">贪心拾取与排序</text><text x="276" y="193">束搜索</text>
+        <text x="452" y="193">重算交易</text><text x="628" y="193">评估代价</text>
+        <text x="804" y="193">试用道具</text><text x="980" y="193">核对剧情</text>
+      </g>
+      <path d="M0 220H1080V324H0z" fill="#101b32"/>
+      <path d="M0 220H1080M540 244V300" stroke="#384e69" stroke-width="2"/>
+      <g fill="none" stroke-width="4" stroke-linejoin="round">
+        <path stroke="#f7c971" d="M85 263h23v19H88m7-29-10 10 10 10"/>
+        <path stroke="#75e4ce" d="M627 270l9 10 19-21"/>
+      </g>
+      <g font-size="21" text-anchor="start">
+        <text x="135" y="279" fill="#f7c971" font-weight="700">资源不足</text>
+        <text x="247" y="279" fill="#d6e2f2">回退存档，补足后重试</text>
+        <text x="680" y="279" fill="#75e4ce" font-weight="700">达成结局</text>
+        <text x="792" y="279" fill="#d6e2f2">重放核对，导出路线</text>
+      </g>
+    </g>
+  </g>
+</svg>

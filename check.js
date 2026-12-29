@@ -13,7 +13,34 @@ assert.equal(model.source.scope, 'first-region');
 const {audit} = require('./audit');
 const report = audit(model, []);
 assert.ok(report.rows.every(row => !row.afterBoss));
+assert.ok(report.rows.every(row => !['collect', 'potion'].includes(row.kind)));
 assert.throws(() => audit(model, [{}]));
+assert.deepEqual(audit(model, [{rule: 'free-pickup', id: 'yellowKey'}]).pickups, {yellowKey: 1});
+const {compileMetric} = require('./metric');
+const metric = compileMetric(model);
+const probe = model.vectors[0].slice();
+probe[model.schema.names.indexOf('flag_f10_win')] = 1;
+for (const query of [model.vectors[0], probe]) {
+  const prepared = metric.prepare(query.slice());
+  for (const end of [model.schema.stateSize, query.length]) {
+    for (const target of model.vectors.slice(0, 5))
+      assert.equal(metric.distance(prepared, target, end), metric.distance(query, target, end));
+  }
+}
+const {pickupFor} = require('./pickup');
+const point = {fid: 'test', x: 2, y: 1, info: {id: 'yellowKey', cls: 'items'}};
+const start = {flags: {}, items: {yellowKey: 0}, floorId: 'test', x: 1, y: 1,
+  hp: 10, atk: 1, def: 1, money: 0, getTileCheckDamage: () => 0,
+  clone() { return {...this, flags: {...this.flags}, items: {...this.items}}; }};
+function tryPickup(change, returnPath = true) {
+  const nav = {computeFrontier: () => ({frontier: [point], reachable: {test: {14: returnPath}}})};
+  return pickupFor({nav, valid: () => true, applySearch(after) { after.items.yellowKey++; change(after); }}, start);
+}
+assert.equal(tryPickup(() => {}).action.rule, 'free-pickup');
+assert.equal(tryPickup(after => after.hp--), null);
+assert.equal(tryPickup(after => { after.flags.story = true; }), null);
+assert.equal(tryPickup(() => {}, false), null);
+assert.equal(start.items.yellowKey, 0);
 const dimensions = model.schema.names.length;
 assert.equal(model.schema.version, 4);
 assert.equal(model.weights.length, dimensions);

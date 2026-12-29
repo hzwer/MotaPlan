@@ -1,14 +1,15 @@
 'use strict';
 const fs=require('fs'),path=require('path'),{RulePolicy}=require('./solver/actions'),{snapshot,terminalValue,compareTuple}=require('./agent'),
- F=require('./case_features');
+ F=require('./case_features'),{pickupFor}=require('./pickup');
 class CasePolicy extends RulePolicy{
  constructor(opts){super(opts);this.caseModel=require('./records').decode(JSON.parse(fs.readFileSync(opts.model)));F.init(this);
   this.width=opts.width||2;this.stats.caseDistances=0;this.stats.prototypeCount=this.caseModel.vectors.length;
+  this.metric=require('./metric').compileMetric(this.caseModel);
   this.bounds=opts.bounds&&this.width===1&&this.caseModel.schema.version===4;
   this.horizon=opts.horizon||0;
   this.firstRegion=!!opts.firstRegion||this.caseModel.source?.scope==='first-region';
   this.strategy=opts.strategic?require('./solver/strategy'):null;
-  this.stats.forks=0;this.stats.lookahead=0;
+  this.stats.forks=0;this.stats.lookahead=0;this.stats.freePickups=0;
   if(this.bounds){
    if(!this.caseModel.weights.every(weight=>Number.isFinite(weight)&&weight>=0))throw Error('Invalid distance weights');
    this.stats.pruned=0;
@@ -51,6 +52,8 @@ class CasePolicy extends RulePolicy{
  probe(game,remaining,limit){
   if(!remaining||game.flags.won||this.firstRegion&&game.flags.f10_win)
    return {steps:0,loss:0,keys:game.items.yellowKey,hp:game.hp};
+  const pickup=this.firstRegion&&pickupFor(this,game);
+  if(pickup)return this.probe(pickup.after,remaining,limit);
   const schema=this.caseModel.schema,before=F.state(this,game,schema),neighbors=this.nearestState(game);
   const progress=this.progressKey(game),ranked=[];
   for(const {option,lower} of this.orderedChoices(game,neighbors,before)){
@@ -86,8 +89,8 @@ class CasePolicy extends RulePolicy{
   selected.plan.at(-1).lookahead={probes,winner};
   pool[winner]=pool[0];pool[0]=selected;
  }
- transform(x){return x.map((v,i)=>Math.sign(v)*Math.log1p(Math.abs(v))/this.caseModel.scales[i]);}
- distance(x,y,end=x.length){let sum=0;for(let i=0;i<end;i++){const d=x[i]-y[i];sum+=d*d*this.caseModel.weights[i];}return sum/end;}
+ transform(values){return this.metric.prepare(values.map((value,index)=>Math.sign(value)*Math.log1p(Math.abs(value))/this.caseModel.scales[index]));}
+ distance(query,target,end){return this.metric.distance(query,target,end);}
  nearestState(g){const x=this.transform([...F.state(this,g,this.caseModel.schema)]),end=this.caseModel.schema.stateSize,
  scores=this.caseModel.vectors.map((y,i)=>({i,d:this.distance(x,y,end)}));scores.sort((a,b)=>a.d-b.d);return scores.slice(0,48);}
  choices(g,neighbors){
@@ -123,6 +126,12 @@ class CasePolicy extends RulePolicy{
    if(this.firstRegion&&checkpoint.g.flags.f10_win)break;
    const pool=[];
    for(const n of beam){
+    const pickup=this.firstRegion&&pickupFor(this,n.g);
+    if(pickup){
+     pool.push({g:pickup.after,index:0,plan:[...n.plan,pickup.action],loss:n.loss});
+     this.stats.freePickups++;
+     continue;
+    }
     this.stats.expanded++;const neighbors=this.nearestState(n.g),before=F.state(this,n.g,this.caseModel.schema);
     const progress=this.progressKey(n.g);
     let cutoff=Infinity;
@@ -176,7 +185,7 @@ if(require.main===module){
  }});
  if(result.plan)try{const c=a.compile(result.plan);put('route.h5route.json',c.route);put('DECISIONS.json',c.decisions);result.compiled=c.terminal;}catch(e){put('COMPILE_ERROR.json',{error:e.message});}
  const {plan,state}=result.checkpoint;
- put('HANDOFF.json',{checkpoint:{state,plan:plan.map(({statisticalIntent,lookahead,macro,...action})=>action)}});
+ put('HANDOFF.json',{checkpoint:{state,plan:plan.map(({statisticalIntent,lookahead,macro,rule,...action})=>action)}});
  put('RESULT.json',result);put('COMPLETE.json',{status:result.status,best:result.best,stats:result.stats,elapsed:result.elapsed});
  fs.writeFileSync(path.join(CONTROL,id+'-RESULT.json'),JSON.stringify(result));console.log(JSON.stringify({id,status:result.status,best:result.best,stats:result.stats,checkpoint:result.checkpoint.state}));
 }

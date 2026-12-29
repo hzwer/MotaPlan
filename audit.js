@@ -22,7 +22,12 @@ function describe(model, row) {
 
 function audit(model, plan) {
   const counts = model.vectors.map(() => 0);
+  const pickups = {};
   for (const action of plan) {
+    if (action.rule === 'free-pickup') {
+      pickups[action.id] = (pickups[action.id] || 0) + 1;
+      continue;
+    }
     const index = action.statisticalIntent?.prototype;
     if (!Number.isInteger(index) || index < 0 || index >= counts.length) throw Error('Invalid prototype index');
     counts[index]++;
@@ -36,7 +41,7 @@ function audit(model, plan) {
     if (row.hits) group.selected++;
     group.hits += row.hits;
   }
-  return {summary, rows};
+  return {summary, pickups, rows};
 }
 
 if (require.main === module) {

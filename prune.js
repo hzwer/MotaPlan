@@ -26,6 +26,10 @@ const write = (name, data) => {
 fs.mkdirSync(directory, {recursive: true});
 for (const action of plan) {
   if (game.flags.f10_win) throw Error('Plan extends beyond first region');
+  if (action.rule === 'free-pickup') {
+    policy.applySearch(game, action);
+    continue;
+  }
   const before = features.state(policy, game, model.schema);
   const prefix = policy.transform(before);
   const progress = policy.progressKey(game);

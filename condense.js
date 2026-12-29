@@ -72,7 +72,7 @@ function write(name, data) {
 }
 const start = Date.now();
 for (const action of plan) {
-  frames.push(describe(action));
+  if (action.rule !== 'free-pickup') frames.push(describe(action));
   policy.applySearch(game, action);
   if (frames.length % 20 === 0) write('PROGRESS', {frames: frames.length, total: plan.length});
 }
@@ -81,7 +81,7 @@ const constraints = frames.filter(frame => accepts(frame, active));
 const usage = vectors.map(() => []);
 for (const frame of constraints) for (const index of frame.near) usage[index].push(frame);
 const votes = vectors.map(() => 0);
-for (const action of plan) votes[action.statisticalIntent.prototype]++;
+for (const action of plan) if (action.rule !== 'free-pickup') votes[action.statisticalIntent.prototype]++;
 const order = [...active].sort((left, right) => votes[left] - votes[right]);
 for (const index of order) {
   if (pinned.has(index)) continue;
