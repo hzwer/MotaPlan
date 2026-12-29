@@ -1,6 +1,6 @@
 # astra 搭建分层搜索魔塔求解器，我十年前没写出来的 AI
 
-[阅读知乎原文](https://zhuanlan.zhihu.com/p/2121204369081357900) · [返回 MotaPlan](README.md)
+[English](ARTICLE.en.md) · [阅读知乎原文](https://zhuanlan.zhihu.com/p/2121204369081357900) · [返回 MotaPlan](README.md)
 
 ## 太长不看版本
 

@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · English
 
+Dev diary: [How Astra built the Magic Tower AI I couldn’t write ten years ago](ARTICLE.en.md)
+
 MotaPlan is an agent for the 50-floor version of Magic Tower. It splits the game into two problems: **the policy decides what to interact with next, and the navigator decides how to get there.** The policy uses a shared decision tree to filter actions, while the navigator searches the map for a feasible path.
 
 All eight objectives share [one model](model/policy.json). Starting from a new game, the agent repeatedly generates candidates from the current state, ranks them by estimated cost, and executes the first action the tree accepts. It observes the map again after each interaction without reading previous plans, saved games, or replays.
