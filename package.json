@@ -1,0 +1,14 @@
+{
+  "name": "motaplan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A hierarchical planner for the 50-floor Magic Tower, with case-based search and plan repair",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "solve": "node cli.js solve",
+    "classic": "node cli.js classic",
+    "trim": "node cli.js trim",
+    "verify": "node replay.js",
+    "check": "node check.js"
+  }
+}

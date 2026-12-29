@@ -1,0 +1,12 @@
+node_modules/
+game-delivery/
+runs/
+.env*
+*.log
+*.tmp
+__pycache__/
+*.h5route*
+*.json
+!package.json
+!package-lock.json
+!model/cases.json
