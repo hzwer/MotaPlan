@@ -1,11 +1,12 @@
 'use strict';
-const fs=require('fs'),path=require('path'),{CodePolicy}=require('./search'),{HierarchicalAgent,snapshot,terminalValue,compareTuple}=require('./agent'),
+const fs=require('fs'),path=require('path'),{RulePolicy}=require('./solver/actions'),{snapshot,terminalValue,compareTuple}=require('./agent'),
  F=require('./case_features');
-class CasePolicy extends CodePolicy{
+class CasePolicy extends RulePolicy{
  constructor(opts){super(opts);this.caseModel=JSON.parse(fs.readFileSync(opts.model));F.init(this);
   this.width=opts.width||2;this.stats.caseDistances=0;this.stats.prototypeCount=this.caseModel.vectors.length;
   this.bounds=opts.bounds&&this.width===1&&this.caseModel.schema.version===4;
   this.horizon=opts.horizon||0;
+  this.firstRegion=!!opts.firstRegion;
   this.strategy=opts.strategic?require('./solver/strategy'):null;
   this.stats.forks=0;this.stats.lookahead=0;
   if(this.bounds){
@@ -48,7 +49,8 @@ class CasePolicy extends CodePolicy{
   }).sort((left,right)=>left.lower-right.lower||left.index-right.index);
  }
  probe(game,remaining,limit){
-  if(!remaining||game.flags.won)return {steps:0,loss:0,keys:game.items.yellowKey,hp:game.hp};
+  if(!remaining||game.flags.won||this.firstRegion&&game.flags.f10_win)
+   return {steps:0,loss:0,keys:game.items.yellowKey,hp:game.hp};
   const schema=this.caseModel.schema,before=F.state(this,game,schema),neighbors=this.nearestState(game);
   const progress=this.progressKey(game),ranked=[];
   for(const {option,lower} of this.orderedChoices(game,neighbors,before)){
@@ -88,46 +90,8 @@ class CasePolicy extends CodePolicy{
  distance(x,y,end=x.length){let sum=0;for(let i=0;i<end;i++){const d=x[i]-y[i];sum+=d*d*this.caseModel.weights[i];}return sum/end;}
  nearestState(g){const x=this.transform([...F.state(this,g,this.caseModel.schema)]),end=this.caseModel.schema.stateSize,
  scores=this.caseModel.vectors.map((y,i)=>({i,d:this.distance(x,y,end)}));scores.sort((a,b)=>a.d-b.d);return scores.slice(0,48);}
- repeatMenu(script){
-  if(!Array.isArray(script))return null;
-  for(const loop of script){
-   if(loop.type!=='while'||!Array.isArray(loop.data))continue;
-   const menu=loop.data.find(entry=>entry.type==='choices');
-   if(!menu)continue;
-   const exit=menu.choices.findIndex(choice=>choice.action?.some(action=>action.type==='break'));
-   if(exit>=0)return {exit,choices:menu.choices};
-  }
-  return null;
- }
  choices(g,neighbors){
-  const fr=this.nav.computeFrontier(g,{allowZoneDmg:false}),index=new Map(fr.frontier.map(p=>[`${p.fid}:${p.x},${p.y}`,p])),out=[];
-  for(const o of HierarchicalAgent.prototype.options.call(this,g)){
-   if(o.kind==='tool'||o.kind==='item')continue;
-   const p=index.get(`${o.floor}:${o.x},${o.y}`);if(!p)continue;
-   if(o.category==='door'&&['yellowDoor','blueDoor','redDoor'].includes(o.id)&&!g.items[o.id.replace(/Door$/,'Key')])continue;
-   const script=this.engine.FLOORS_BASE[p.fid].events?.[`${p.x},${p.y}`],directionSensitive=o.id==='flower'||
-    /direction|nextX|nextY|朝向|status:[xy]\b/.test(JSON.stringify(script||{}));
-   const dirs=directionSensitive?this.engine.DIRS.filter(d=>fr.reachable[p.fid]?.[(p.y-d.dy)*13+p.x-d.dx]&&
-    g.getBlockNum(p.x-d.dx,p.y-d.dy,p.fid)===0&&!g.eventsActive[p.fid].has(`${p.x-d.dx},${p.y-d.dy}`)):[{name:p.dir,dx:p.x-p.ax,dy:p.y-p.ay}];
-   const menu=o.kind!=='shop'&&this.repeatMenu(script);
-   for(const d of dirs){
-    if(menu){
-     if(o.choices?.length)continue;
-     const frontier={...p,ax:p.x-d.dx,ay:p.y-d.dy,dir:d.name};
-     for(const [index,choice] of menu.choices.entries()){
-      if(index===menu.exit)continue;
-      const match=JSON.stringify(choice.action).match(/item:(\w+)>=(\d+)/);
-      const limit=match?Math.min(12,Math.floor((g.items[match[1]]||0)/Number(match[2]))):3;
-      for(let count=1;count<=limit;count++)
-       out.push({...o,choices:[...Array(count).fill(index),menu.exit],frontier});
-     }
-     continue;
-    }
-    out.push({...o,frontier:{...p,ax:p.x-d.dx,ay:p.y-d.dy,dir:d.name}});
-    if(o.kind!=='shop'&&(p.hasEv||p.info?.cls==='npcs')&&o.choices?.length===1&&o.choices[0]===0)
-     for(const count of [2,3])out.push({...o,choices:[...Array(count).fill(0),1],frontier:{...p,ax:p.x-d.dx,ay:p.y-d.dy,dir:d.name}});
-   }
-  }
+  const fr=this.nav.computeFrontier(g,{allowZoneDmg:false}),out=this.interactions(g,fr);
   const names=this.caseModel.schema.names,tools=new Set();
   for(const n of neighbors)for(const item of F.TOOLS){const i=names.indexOf('tool_'+item);if(i>=0&&this.caseModel.vectors[n.i][i]>0)tools.add(item);}
   if(tools.has('superPotion')&&g.items.superPotion>0)out.push({kind:'item',category:'water',item:'superPotion'});
@@ -139,9 +103,9 @@ class CasePolicy extends CodePolicy{
     adjacent=this.engine.DIRS.some(d=>g.getBlockInfo(x+d.dx,y+d.dy,fid)?.id==='lava');
    if(adjacent)floors.add(fid);
   }
-  if([...tools].some(t=>t!=='superPotion'))for(const o of CodePolicy.prototype.options.call(this,g,{toolFloors:floors,allowedTools:tools}))
+  if([...tools].some(t=>t!=='superPotion'))for(const o of this.options(g,{toolFloors:floors,allowedTools:tools}))
    if(o.kind==='tool'&&tools.has(o.item))out.push(o);
-  const unique=new Set();return out.filter(o=>{const k=JSON.stringify([o.kind,o.floor,o.x,o.y,o.choices,o.item,o.frontier?.dir]);if(unique.has(k))return false;unique.add(k);return true;});
+  return this.uniqueActions(out);
  }
  solve({onProgress=()=>{},onArchive=()=>{},resume=null,archive=null}={}){
   const start=Date.now(),deadline=start+this.seconds*1000,g=new this.engine.MotaGame(false),plan=[];
@@ -156,6 +120,7 @@ class CasePolicy extends CodePolicy{
   }
   const save=()=>onArchive({nodes:beam.map(n=>({state:snapshot(n.g),plan:n.plan,loss:n.loss})),time:Date.now()});
   for(let depth=0;depth<2000&&beam.length&&Date.now()<deadline;depth++){
+   if(this.firstRegion&&checkpoint.g.flags.f10_win)break;
    const pool=[];
    for(const n of beam){
     this.stats.expanded++;const neighbors=this.nearestState(n.g),before=F.state(this,n.g,this.caseModel.schema);
@@ -202,7 +167,7 @@ if(require.main===module){
  const args=process.argv.slice(2),get=(k,d)=>{const i=args.indexOf('--'+k);return i<0?d:args[i+1];},
  D=process.env.MOTA_OUTPUT||__dirname,CONTROL=process.env.MOTA_CONTROL||__dirname,id=get('id','case-policy'),out=path.join(D,id);
  fs.mkdirSync(out,{recursive:true});const put=(n,v)=>{const p=path.join(out,n);fs.writeFileSync(p+'.tmp',JSON.stringify(v));fs.renameSync(p+'.tmp',p);};
- const a=new CasePolicy({model:get('model',path.join(D,'CASE_MODEL.json')),width:+get('width',2),seconds:+get('seconds',600),bounds:args.includes('--bounds'),horizon:+get('horizon',0),strategic:args.includes('--strategic')}),resume=get('resume',null);let last=0;
+ const a=new CasePolicy({model:get('model',path.join(D,'CASE_MODEL.json')),width:+get('width',2),seconds:+get('seconds',600),bounds:args.includes('--bounds'),horizon:+get('horizon',0),strategic:args.includes('--strategic'),firstRegion:args.includes('--first-region')}),resume=get('resume',null);let last=0;
  const archive=get('archive',null);
  const rewind=+get('rewind',0);
  const result=a.solve({archive:archive?JSON.parse(fs.readFileSync(archive)):null,onArchive:v=>put('CASE_ARCHIVE.json',v),
@@ -210,6 +175,8 @@ if(require.main===module){
   put('PROGRESS.json',v);if(Date.now()-last>5000){last=Date.now();fs.writeFileSync(path.join(CONTROL,'CASE_PROGRESS.json'),JSON.stringify({id,...v}));}
  }});
  if(result.plan)try{const c=a.compile(result.plan);put('route.h5route.json',c.route);put('DECISIONS.json',c.decisions);result.compiled=c.terminal;}catch(e){put('COMPILE_ERROR.json',{error:e.message});}
+ const {plan,state}=result.checkpoint;
+ put('HANDOFF.json',{checkpoint:{state,plan:plan.map(({statisticalIntent,lookahead,macro,...action})=>action)}});
  put('RESULT.json',result);put('COMPLETE.json',{status:result.status,best:result.best,stats:result.stats,elapsed:result.elapsed});
  fs.writeFileSync(path.join(CONTROL,id+'-RESULT.json'),JSON.stringify(result));console.log(JSON.stringify({id,status:result.status,best:result.best,stats:result.stats,checkpoint:result.checkpoint.state}));
 }

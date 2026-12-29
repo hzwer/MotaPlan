@@ -1,6 +1,6 @@
 'use strict';
 const path=require('path'),crypto=require('crypto');
-const {CasePolicy}=require('./case_policy'),{snapshot,compareTuple,stateKey,objectives}=require('./agent');
+const {RulePolicy}=require('./solver/actions'),{snapshot,compareTuple,stateKey,objectives}=require('./agent');
 const {navigate,purchases}=require('./solver/strategy');
 const {loadResult,save:write}=require('./solver/artifacts');
 const args=process.argv.slice(2),get=key=>args[args.indexOf('--'+key)+1];
@@ -8,7 +8,7 @@ const id=get('id'),source=get('source'),goal=get('trim'),root=process.env.MOTA_O
 const resourceGoal=objectives.includes(goal);
 const incomePolicy=args.includes('--income-policy')?get('income-policy'):resourceGoal||goal==='min_moves'?'off':goal;
 const branch=args.includes('--branch')?get('branch'):'';
-const policy=new CasePolicy({model:get('model')}),{MotaGame,DIRS}=policy.engine;
+const policy=new RulePolicy(),{MotaGame,DIRS}=policy.engine;
 const input=loadResult(path.join(root,source,branch));
 const slimeIds=new Set(['greenSlime','redSlime','blackSlime','slimelord']);
 const started=Date.now(),deadline=started+1000*Number(get('seconds'));
@@ -123,7 +123,7 @@ function replaceIncome(error,candidate,anchor,base,segment,trace){
  const canExchange=action=>scheduled.has(site(action))||
   (incomePolicy!=='slimes'&&fights>1)||
   (incomePolicy!=='monsters'&&protectsSlime&&!slimeIds.has(action.id));
- const actions=policy.choices(game,[]);
+ const actions=policy.choices(game);
  const options=actions.filter(action=>action.category==='fight'&&!action.choices.length&&
   canExchange(action)&&
   game.enemys[action.id].money>=needed&&game.getEnemyDamage(action.id)<game.hp);

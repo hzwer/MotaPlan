@@ -17,7 +17,7 @@ function upgradeShop(policy,game,action){
  const better=new Set(Object.keys(policy.shops).filter(site=>policy.shops[site]>action.ratio)
   .map(site=>site.split(':')[0]));
  if(!better.size||game.money<20+10*game.flags.times1*(game.flags.times1+1))return [];
- const choices=policy.choices(game,[]),result=[];
+ const choices=policy.choices(game),result=[];
  const doors=choices.filter(option=>option.category==='door'&&better.has(option.floor)&&!option.choices.length);
  for(const door of [null,...doors]){
   const after=game.clone(false);
@@ -25,7 +25,7 @@ function upgradeShop(policy,game,action){
    try{policy.applySearch(after,door);}catch{continue;}
    if(!policy.valid(game,after))continue;
   }
-  const shops=(door?policy.choices(after,[]):choices).filter(option=>option.kind==='shop'&&option.ratio>action.ratio);
+  const shops=(door?policy.choices(after):choices).filter(option=>option.kind==='shop'&&option.ratio>action.ratio);
   for(const shop of shops){
    if(shop.category==='hp')continue;
    result.push([`${shop.category}*${shop.ratio}${door?':unlock':''}`,door?[door,shop]:shop]);
@@ -36,7 +36,7 @@ function upgradeShop(policy,game,action){
 }
 
 function lastVisitOptions(policy,game,depth=0){
- const actions=policy.choices(game,[]);
+ const actions=policy.choices(game);
  const shop=actions.filter(action=>action.kind==='shop').sort((left,right)=>right.ratio-left.ratio)[0];
  const choices=shop?options(game,shop,true):[['skip',null]];
  for(const action of actions){
@@ -71,7 +71,7 @@ function lastVisitOptions(policy,game,depth=0){
  for(let round=0;round<depth&&wave.length;round++){
   const pool=[];
   for(const row of wave){
-   const visits=policy.choices(row.game,[]).filter(action=>['door','fight','collect','potion'].includes(action.category));
+   const visits=policy.choices(row.game).filter(action=>['door','fight','collect','potion'].includes(action.category));
    for(const visit of [null,...visits]){
     const after=row.game.clone(false),steps=visit?[visit]:[];
     try{
@@ -196,7 +196,7 @@ function fetchTool(policy,game,item){
   const target=graph.routes.find(route=>route.id===item);
   if(!target)return null;
   const point=target.first;
-  const action=policy.choices(game,[]).find(option=>option.kind==='interact'&&!option.choices.length&&
+  const action=policy.choices(game).find(option=>option.kind==='interact'&&!option.choices.length&&
    option.floor===point.fid&&option.x===point.x&&option.y===point.y);
   if(!action)return null;
   const before=game.clone(false);
@@ -228,7 +228,7 @@ module.exports.omitTrade=function(policy,{plan,state},progress,saveKeys=false,re
    const landing=before.clone(false);
    try{policy.apply(landing,flight);}catch{continue;}
    yield [start+2,[flight]];
-   for(const action of policy.choices(landing,[])){
+   for(const action of policy.choices(landing)){
     if(action.floor===tool.floor&&action.category==='fight')yield [start+2,[flight,action]];
    }
   }

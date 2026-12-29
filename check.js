@@ -23,6 +23,27 @@ const sample = {schema: {names: ['kind_shop', 'kind_fight', 'hp']}, weights: [1,
 assert.deepEqual(compact(sample, 2).vectors, [[1,0,2], [0,1,4]]);
 assert.throws(() => compact(sample, 1));
 
+const {RulePolicy} = require('./solver/actions');
+assert.equal(RulePolicy.prototype.nearestState, undefined);
+const visited = new Set();
+function checkRuleDependencies(file) {
+  if (visited.has(file)) return;
+  visited.add(file);
+  const code = fs.readFileSync(file, 'utf8');
+  assert.doesNotMatch(code, /\b(?:CasePolicy|caseModel|nearestState|MOTA_MODEL)\b|cases\.json/, file);
+  for (const [,dependency] of code.matchAll(/require\(['"](\.[^'"]+)['"]\)/g)) {
+    checkRuleDependencies(require.resolve(path.resolve(path.dirname(file), dependency)));
+  }
+}
+for (const entry of ['search.js', 'run_joint.js', 'archive_study.js', 'route_trim.js']) {
+  checkRuleDependencies(path.join(__dirname, entry));
+}
+const {CasePolicy} = require('./case_policy');
+const boundary = {firstRegion: true, nearestState() { throw Error('Lookahead crossed the boundary'); }};
+const afterBoss = {flags: {f10_win: true}, hp: 1, items: {yellowKey: 0}};
+assert.equal(CasePolicy.prototype.probe.call(boundary, afterBoss, 4, {}).steps, 0);
+console.log(`Checked ${visited.size} downstream modules and the first-region lookahead cutoff`);
+
 let checked = 0;
 for (const file of ['README.md', 'AGENT_ANATOMY.md', 'MOTA_AGENT.md']) {
   const text = read(file);

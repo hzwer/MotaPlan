@@ -27,7 +27,7 @@ if (operation === 'trim') {
 }
 if (operation === 'classic' && !args.includes('--width')) args.push('--width', '8');
 if (operation !== 'solve' && !args.includes('--seconds')) args.push('--seconds', '441');
-if (operation !== 'classic') {
+if (operation === 'solve') {
   fs.accessSync(model, fs.constants.R_OK);
   args.unshift('--model', model);
 }
@@ -35,6 +35,7 @@ fs.mkdirSync(output, {recursive: true});
 if (fs.existsSync(run)) throw Error(`Choose a new run ID: ${run} already exists`);
 fs.mkdirSync(run);
 const env = {...process.env, MOTA_GAME: game, MOTA_CONTROL: output, MOTA_OUTPUT: output};
+delete env.MOTA_MODEL;
 execFileSync(process.execPath, [path.join(__dirname, scripts[operation]), '--id', id, ...args],
   {env, stdio: 'inherit'});
 console.log(`Result: ${path.join(run, 'RESULT.json')}`);

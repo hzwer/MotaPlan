@@ -663,15 +663,17 @@ if(require.main===module) {
  const put=(n,v)=>{const p=path.join(output,n);fs.writeFileSync(p+'.tmp',JSON.stringify(v));fs.renameSync(p+'.tmp',p)};
  const agent=new CodePolicy({seconds:+get('seconds',180),width:+get('width',96),
   maxDepth:+get('depth',500),risk:+get('risk',1),toolPositions:+get('tools',4)});
- const resume=get('resume',null);
+ const resume=get('handoff',get('resume',null));
  let last=0;
  const result=agent.solve({resume:resume?JSON.parse(fs.readFileSync(resume)).checkpoint.plan:null,
   onProgress:p=>{if(Date.now()-last>5000){last=Date.now();put('PROGRESS.json',p);
     fs.writeFileSync(path.join(CONTROL,'LATEST_SEARCH.json'),JSON.stringify({id,elapsed:p.elapsed,stats:p.stats,state:p.state,best:p.best,forecast:{progress:p.forecast.progress,highest:p.forecast.highest,score:p.forecast.score,potions:p.forecast.potions}}));}}});
+ result.source=get('source',null);
  put('RESULT.json',result);
  if(result.plan){
   try{const c=agent.compile(result.plan);put('route.h5route.json',c.route);put('DECISIONS.json',c.decisions);
    const matched=['hp','atk','def','money'].every(k=>c.terminal[k]===result.best[k]);
+   if(matched){result.compiled={...c.terminal,won:c.terminal.flags.won};put('RESULT.json',result);}
    put('COMPILE.json',{status:matched?'matched':'state-mismatch',terminal:c.terminal,expected:result.best});}
   catch(e){put('COMPILE.json',{status:'rejected',error:e.message});}
  }

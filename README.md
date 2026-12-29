@@ -2,14 +2,15 @@
 
 **一个会改写计划的 50 层魔塔求解器。** 它在模拟器里生成一份计划，遇到缺钱、缺钥匙、战斗无法存活等问题时，回到更早的决策点重算。运行时不调用语言模型。
 
-从[五个阶段的配置](campaign.js#L9-L18)开始读，或看两篇带源码定位的文章：[迭代出的 Agent 长什么样？](AGENT_ANATOMY.md) · [规划与修复算法详解](MOTA_AGENT.md)。
+从[阶段配置](campaign.js#L11-L21)开始读，或看两篇带源码定位的文章：[迭代出的 Agent 长什么样？](AGENT_ANATOMY.md) · [规划与修复算法详解](MOTA_AGENT.md)。
 
 ## 结构
 
 | 问题 | 实现 |
 | --- | --- |
-| 怎么从开局走到结局？ | [调度与阶段交接](campaign.js#L20-L50) · [状态摘要](agent.js#L7-L10) |
-| 示范影响哪些动作？ | [局部特征](case_features.js#L6-L28) · [距离下界与前瞻](case_policy.js#L15-L86) · [候选排序](case_policy.js#L146-L198) |
+| 怎么从开局走到结局？ | [调度与阶段交接](campaign.js#L23-L57) · [状态摘要](agent.js#L7-L10) |
+| 示范影响哪些动作？ | [局部特征](case_features.js#L6-L28) · [开局距离下界与前瞻](case_policy.js#L16-L88) · [开局候选排序](case_policy.js#L110-L164) |
+| 退出示范策略后怎样决策？ | [规则动作生成器](solver/actions.js#L22-L73) · [按状态给目标报价](solver/gate.js#L31-L61) · [按用途枚举工具](search.js#L221-L245) |
 | 钱和钥匙为什么会不够？ | [重算交易窗口](solver/economy.js#L94-L164) · [重放候选并选优](run_joint.js#L18-L46) |
 | 如何判断远处的装备值不值得拿？ | [代价图](search.js#L389-L489) · [破墙需求](solver/diagnosis.js#L15-L36) · [工具预览](solver/gate.js#L293-L317) |
 | 走到死路怎么办？ | [剧情目标](solver/story.js#L26-L48) · [局部成长评分](solver/strategy.js#L95-L112) · [回溯和重试](solver/continuation.js#L25-L89) |
@@ -36,7 +37,23 @@ export MOTA_OUTPUT="$PWD/runs"
 npm run solve -- first
 ```
 
-[命令入口](cli.js#L5-L40)会拒绝覆盖已有运行。默认使用 `model/cases.json`，也可设置 `MOTA_MODEL` 指向自己训练的模型。`runs/first/RESULT.json` 里 `planning-engine-te` 仅表示模拟器找到了计划；`no-complete-route` 表示这次没有找到完整路线。`COMPLETE.json` 不等于原版验收通过。
+[命令入口](cli.js#L5-L41)会拒绝覆盖已有运行。`solve` 默认使用 `model/cases.json`，也可设置 `MOTA_MODEL` 指向自己训练的模型。`runs/first/RESULT.json` 里 `planning-engine-te` 仅表示模拟器找到了计划；`no-complete-route` 表示这次没有找到完整路线。`COMPLETE.json` 不等于原版验收通过。
+
+## 639 个原型在哪个阶段退出？
+
+只有 `opening` 子进程收到 [模型路径](campaign.js#L23-L34)。[交接文件](case_policy.js#L178-L180)剥离原型编号、距离、前瞻和宏观标签。经济、遭遇、扩区、结局和 `trim` 使用 `RulePolicy`，不加载近邻策略。开局产生的动作和资源仍会影响后续局面；这是隔离模型调用，不是抹掉开局产生的因果影响。
+
+| 命令 | 最后一次允许用示范的位置 | 交接方式 |
+| --- | --- | --- |
+| `npm run solve -- first` | 开局初稿生成完毕；这个阶段在当前模型下最远到第 36 层，并非仅限前几层 | 经济规划器从初稿回退并改写交易 |
+| `npm run solve -- strict --first-region` | 首区首领战结束，按剧情标志而非固定步数判断 | 不带模型的束搜索接手中段，再交给经济规划器 |
+
+严格模式的[主搜索](case_policy.js#L122-L127)和[同分前瞻](case_policy.js#L51-L55)都在首区通关后停止扩展。`RESULT.json` 中 `modelScope` 标明模式，`stages[].prototypes` 标明各阶段原型数。可额外运行 `NODE_OPTIONS="--require=$PWD/check_scope.js" node cli.js solve audit`，在后续进程误读模型时[抛错](check_scope.js#L4-L16)。
+
+两次对照都加载同一套 639 个原型，启用上述检查，从新游戏开始，不复用断点。
+
+- 默认模式：初稿 774 个动作，最远到第 36 层，交接时在第 31 层。后四阶段原型数均为 0。最终录像与隔离前逐字节一致，原版回放达成纯净版真结局，剩 3997 血，未消费输入为 0。页面仍报告 `error is not a function`。
+- 严格模式：第 236 个动作打完第 10 层首领，此后不再查询原型。中段规则搜索用时约 180 秒，束宽为 2。原版回放核验了经济阶段的第 15 层存档（806 血、32 攻、56 防）。扩区阶段没找到可负担的路径，未通关；这不代表第 15 层是规则搜索的上限。
 
 ## 验收与传统搜索对照
 
@@ -97,6 +114,6 @@ MOTA_MODEL="$MOTA_OUTPUT/reduced/model.json" npm run solve -- reduced-run
 | `model/cases.json` | `5b8548f2d9fe8837d3e0acb5fc31dcf2caa51b68e83050e4a394cacdb6a8578a` |
 | `route.h5route.json` | `e30666c6c17ae747a12f46e26c5dc829f78d996e1d5337e4e0b6f6163c99c0f7` |
 
-八项专项结果来自六条分别优化的录像：23883 血、437 攻、587 防、17 黄、8209 金币，另有同一局 113 怪、28 史莱姆、8270 步。这些是历史结果，不是一次运行的合并成绩，也未在精简模型下逐项重做。整套求解依赖[开发时设定的阶段和预算](campaign.js#L9-L18)、离线示范和本塔专用的[事件识别](solver/story.js#L3-L24)。
+八项专项结果来自六条分别优化的录像：23883 血、437 攻、587 防、17 黄、8209 金币，另有同一局 113 怪、28 史莱姆、8270 步。这些是历史结果，不是一次运行的合并成绩，也未在精简模型下逐项重做。整套求解依赖[开发时设定的阶段和预算](campaign.js#L11-L21)、离线示范和本塔专用的[事件识别](solver/story.js#L3-L24)。
 
 启发来自 [Beating Neural Nets with Code](https://trinkle23897.github.io/beating-neural-nets/)，局部重排参考了 [mota-web-explorer](https://github.com/luohuan02/mota-web-explorer)。

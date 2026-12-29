@@ -38,7 +38,7 @@ function schema(a,version=3){
  stateSize:state.featureNames.length+state.abilities.length};
 }
 function init(a){
- a.buffSources=GS.buffSites(a);a.moneySources=GS.moneyGiftSites(a);a.caseSources=[];
+ a.buffSources??=GS.buffSites(a);a.moneySources=GS.moneyGiftSites(a);a.caseSources=[];
  const abilities=GS.schema(a).abilities,fresh=new a.engine.MotaGame(false),effects={};
  for(const id of Object.keys(a.itemDefs)){
   const h=fresh.clone(false);try{h._pickupItem(id,h.x,h.y);}catch{continue;}

@@ -35,7 +35,7 @@ function decide(context,game,style,visited){
  const highest=Math.max(...Object.keys(fr.reachable).map(floor=>policy.nav.FLOOR_IDX[floor]));
  const seekTool=style==='tools'||style==='keep-red';
  const graph=policy.growthPotential(game,fr,highest,{reserveKey:style==='keep-red'?'redKey':null});
- const options=policy.choices(game,policy.nearestState(game));
+ const options=policy.choices(game);
  const index=new Map();
  for(const action of options)if(action.kind==='interact'&&!action.choices?.length)index.set(key(action),action);
  const scored=[];
@@ -185,7 +185,7 @@ function supplyGaps(policy,game){
   });
 }
 function battleWindow(policy,game,enemy){
- const choices=policy.choices(game,[]);
+ const choices=policy.choices(game);
  const fight=choices.find(action=>action.id===enemy&&!action.choices.length);
  if(!fight)return null;
  const boosts=choices.filter(action=>!action.choices?.length&&policy.buffSources.some(site=>key(site)===key(action)));
@@ -266,7 +266,7 @@ for(const goal of goals){
   }
  }
  if(advance)policy.freeClosure(initial,prefix,false);
- const options=advance?policy.choices(initial,policy.nearestState(initial)):[];
+ const options=advance?policy.choices(initial):[];
  const potions=options.filter(action=>action.category==='potion');
  const shops=options.filter(action=>action.kind==='shop').sort((left,right)=>right.ratio-left.ratio);
  const plans=strategy.purchases.map(style=>({style,take:potions.length}));

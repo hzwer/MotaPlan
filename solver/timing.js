@@ -10,7 +10,7 @@ function* equipmentWindows(policy,plan,start,game){
  const access=policy.nav.computeFrontier(game,{allowZoneDmg:false});
  const highest=Math.max(...Object.keys(access.reachable).map(name=>policy.nav.FLOOR_IDX[name]));
  const graph=policy.growthPotential(game,access,highest);
- const options=policy.choices(game,[]);
+ const options=policy.choices(game);
  for(const target of graph.allTargets.filter(entry=>entry.slot!=null)){
   const matches=action=>action.floor===target.fid&&action.x===target.x&&action.y===target.y&&action.id===target.id;
   if(plan.some(matches))continue;
@@ -22,7 +22,7 @@ function* equipmentWindows(policy,plan,start,game){
     policy.apply(after,action);
     if(!policy.valid(game,after))continue;
     if(!matches(action)){
-     const pickup=policy.choices(after,[]).find(matches);
+     const pickup=policy.choices(after).find(matches);
      if(!pickup)continue;
      policy.apply(after,pickup);
      steps.push(pickup);
@@ -125,7 +125,7 @@ function* bridgeIncome(policy,plan,failure){
  const site=action=>`${action.floor}:${action.x},${action.y}`;
  const scheduled=new Map();
  for(let next=index+1;next<plan.length;next++)if(plan[next].category==='fight')scheduled.set(site(plan[next]),next);
- const actions=policy.choices(before,[]);
+ const actions=policy.choices(before);
  const sale=keySale(policy,before,actions,needed);
  if(sale){
   const candidate=plan.slice();
@@ -148,7 +148,7 @@ function* restockKey(policy,plan,failure){
  const {before,index}=failure;
  const missing=failure.message.match(/^No (\w+Key) at /)?.[1];
  if(!missing||!before)return;
- const choices=policy.choices(before,[]);
+ const choices=policy.choices(before);
  const doors=choices.filter(action=>action.category==='door'&&action.id.replace(/Door$/,'Key')!==missing);
  const same=(left,right)=>left.floor===right.floor&&left.x===right.x&&left.y===right.y;
  let tried=0;
@@ -158,7 +158,7 @@ function* restockKey(policy,plan,failure){
    try{policy.apply(game,door);}catch{continue;}
    if(!policy.valid(before,game))continue;
   }
-  const options=door?policy.choices(game,[]):choices;
+  const options=door?policy.choices(game):choices;
   for(const pickup of options.filter(action=>action.id===missing)){
    if(door&&choices.some(action=>same(action,pickup)))continue;
    const steps=door?[door,pickup]:[pickup];

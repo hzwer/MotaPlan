@@ -1,15 +1,15 @@
 'use strict';
 const fs=require('fs'),path=require('path');
-const {CasePolicy}=require('./case_policy');
+const {RulePolicy}=require('./solver/actions');
 const strategy=require('./solver/strategy');
 const economy=require('./solver/economy');
 const searchGate=require('./solver/gate');
 const {save,loadResult,complete}=require('./solver/artifacts');
 const args=process.argv.slice(2),get=key=>args[args.indexOf('--'+key)+1];
 const id=get('id'),source=get('source'),root=process.env.MOTA_OUTPUT,control=process.env.MOTA_CONTROL;
-const out=path.join(root,id),policy=new CasePolicy({model:get('model')});
+const out=path.join(root,id),policy=new RulePolicy();
 if(args.includes('--reserve-tool'))policy.reserveTool=get('reserve-tool');
-const previous=loadResult(path.join(root,source));
+const previous=args.includes('--handoff')?JSON.parse(fs.readFileSync(get('handoff'))):loadResult(path.join(root,source));
 policy.exactNavigation=Boolean(previous.routeSHA256&&previous.checkpoint);
 const write=(file,data)=>save(path.join(out,file),data);
 const read=goal=>JSON.parse(fs.readFileSync(path.join(root,source,goal,'RESULT.json'))).checkpoint;

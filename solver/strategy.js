@@ -150,7 +150,7 @@ function expandAccess(policy,row,maxSteps=32,enter=false){
   if(added.length){
    if(!enter)return finish('expanded',{added});
    const arrivals=[];
-   for(const action of policy.choices(game,policy.nearestState(game))){
+   for(const action of policy.choices(game)){
     if(!added.includes(action.floor)||action.kind!=='interact')continue;
     const supply=['collect','potion','fight'].includes(action.category);
     if(!supply&&!policy.explicitHazards)continue;
@@ -209,7 +209,7 @@ function expandAccess(policy,row,maxSteps=32,enter=false){
     !game.getTileCheckDamage(point.x,point.y,point.fid));
    if(supply)barrier=supply;
   }
-  const options=policy.choices(game,policy.nearestState(game)).filter(action=>
+  const options=policy.choices(game).filter(action=>
    action.floor===barrier.fid&&action.x===barrier.x&&action.y===barrier.y&&action.kind==='interact');
   if(!options.length&&policy.explicitHazards)options.push(...crossing(policy,game,frontier,barrier));
   if(!options.length)return finish('missing-action',{barrier});
