@@ -1,5 +1,6 @@
 {
   "model_sha256": "fa04f8612a73b521c7f977a27cf219419340ee6483877a5f9ece96a627770bed",
+  "sine_sha256": "33af81e189a6a267145d4825bf578be1c30a22025d4e108378c7ba21aa1e2043",
   "runs": {
     "hp": {
       "hp": 23883, "atk": 404, "def": 504, "money": 1488, "moves": 11346, "remaining": 0,

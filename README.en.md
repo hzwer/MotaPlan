@@ -4,7 +4,9 @@
 
 MotaPlan is an agent for the 50-floor version of Magic Tower. It splits the game into two problems: **the policy decides what to interact with next, and the navigator decides how to get there.** The policy uses a shared decision tree to filter actions, while the navigator searches the map for a feasible path.
 
-All eight objectives share [one model](model/policy.json). Starting from a new game, the agent repeatedly generates candidates from the current state, ranks them by estimated cost, and executes the first action the tree accepts. It observes the map again after each interaction without reading previous plans, saved games, or replays.
+By default, all eight objectives share [one tree](model/policy.json). Starting from a new game, the agent repeatedly generates candidates from the current state, ranks them by estimated cost, and executes the first action the model accepts. It observes the map again after each interaction without reading previous plans, saved games, or replays.
+
+Set `MOTA_POLICY=sine` to replace the tree with a [distilled sine function](strategy/sine.js). The 1,980-byte model accepts scores above zero. Explanations show the score and its threshold. The [compression experiments](compact/README.md) also include an eight-line runner for generating replays. The walkthrough below describes the default tree.
 
 ## Results for all eight objectives
 
@@ -50,7 +52,7 @@ Already have a route? Run only the last command, replacing the source path with 
 
 The controller chooses one interaction per turn: fighting a monster, opening a door, buying an upgrade, or using a tool. This can involve walking many tiles, changing floors, and navigating menus. The navigator handles movement so the policy doesn't have to reconsider its target at every tile along a corridor.
 
-The [main loop](pipeline/play.js#L10-L37) and [action selector](strategy/decide.js#L19-L41) work roughly as follows:
+The [main loop](pipeline/play.js#L12-L40) and [action selector](strategy/decide.js#L19-L45) work roughly as follows:
 
 ```text
 select(context, candidates):
@@ -89,7 +91,7 @@ For example, the empty tile in front of a locked door is reachable. The door its
 
 ### 2. Turn objects into candidate actions
 
-The [candidate generator](strategy/candidates.js#L9-L63) can produce zero, one, or several actions for a single object:
+The [candidate generator](strategy/candidates.js#L10-L64) can produce zero, one, or several actions for a single object:
 
 - **Enemies and doors:** Reject fights that would cost at least the hero's current HP and doors for which the hero lacks a key.
 - **Shops and traders:** Check the price against the hero's gold and purchase history. Consider HP, attack, and defense separately. For repeatable key sales, consider different quantities up to the available inventory.
@@ -138,7 +140,7 @@ The tree doesn't directly receive the action index, absolute coordinates, or flo
 
 Using a pickaxe involves two questions: should the hero use it now, and where should the hero stand? Pairing every tool with every reachable tile upfront would make the candidate set grow with both inventory and explored area.
 
-Instead, the [selector runs in two stages](strategy/decide.js#L25-L41). First, using the tool competes with actions such as fighting or opening a door. Only if the tool wins does the agent [test reachable positions](strategy/candidates.js#L65-L79) on copies of the game. The same tree then selects among positions the engine accepts.
+Instead, the [selector runs in two stages](strategy/decide.js#L25-L45). First, using the tool competes with actions such as fighting or opening a door. If a tool wins, the agent stably sorts reachable positions by estimated cost and [tries them on demand](strategy/candidates.js#L66-L85) on copies of the game. It looks for up to two legal positions to detect a forced choice. With multiple options, the same model selects the first acceptable one and testing stops.
 
 The hero must still navigate to the chosen tile and use the tool. If no position works, the agent reports failure.
 
@@ -146,7 +148,7 @@ The hero must still navigate to the chosen tile and use the tool. If no position
 
 The [executor](strategy/game.js#L93-L109) translates an interaction into game inputs. For a door, enemy, or trader, it walks to the chosen adjacent tile, approaches from the specified direction, and supplies any menu choices. The game's pathfinder handles ordinary movement and avoids damaging tiles.
 
-After each interaction, the [main loop](pipeline/play.js#L10-L37) checks survival, the ending, and critical story conditions such as the seal. It records actual resource changes and uses the resulting state for the next decision. The run stops if the hero hasn't reached the True Ending alive after 2,000 interactions.
+After each interaction, the [main loop](pipeline/play.js#L12-L40) checks survival, the ending, and critical story conditions such as the seal. It records actual resource changes and uses the resulting state for the next decision. The run stops if the hero hasn't reached the True Ending alive after 2,000 interactions.
 
 ### 7. Shorten the route without changing the interactions
 

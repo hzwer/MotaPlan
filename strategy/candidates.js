@@ -1,4 +1,5 @@
 'use strict';
+const {ordered} = require('./features');
 
 const tools = ['pickaxe', 'bomb', 'centerFly', 'upFly', 'downFly', 'earthquake', 'bigKey', 'snow'];
 const directions = (policy, point, mask) => policy.engine.DIRS.flatMap(({dx, dy, name}) => {
@@ -62,20 +63,25 @@ function available(policy, game) {
   return {actions, access};
 }
 
-function placements(policy, game, access, item) {
+function* placements(policy, game, access, item) {
   const sites = [];
   for (const [floor, mask] of Object.entries(access.reachable)) {
     for (let row = 1; row <= 11; row++) for (let col = 1; col <= 11; col++) {
       if (!mask[row * 13 + col]) continue;
-      const probe = game.clone(false);
-      probe.floorId = floor;
-      probe.x = col;
-      probe.y = row;
-      try { policy.use(probe, item); } catch { continue; }
+      if (item === 'snow' && !policy.engine.DIRS.some(({dx, dy}) =>
+        game.getBlockInfo(col + dx, row + dy, floor)?.id === 'lava')) continue;
       sites.push({kind: 'tool', category: 'tool', item, floor, x: col, y: row});
     }
   }
-  return sites;
+  // Stable ordering depends only on the site, so we can stop probing once a site wins.
+  for (const site of ordered(policy, game, sites)) {
+    const probe = game.clone(false);
+    probe.floorId = site.floor;
+    probe.x = site.x;
+    probe.y = site.y;
+    try { policy.use(probe, item); } catch { continue; }
+    yield site;
+  }
 }
 
 module.exports = {available, placements};

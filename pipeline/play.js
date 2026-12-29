@@ -5,12 +5,14 @@ const {routeGoals} = require('../strategy/objectives');
 const {shorten} = require('../strategy/navigation');
 const {decide} = require('../strategy/decide');
 const {save} = require('./artifacts');
-const tree = require('../model/policy.json');
+const mode = process.env.MOTA_POLICY || 'tree';
+if (!['tree', 'sine'].includes(mode)) throw Error('MOTA_POLICY must be tree or sine');
+const model = mode === 'sine' ? require('../strategy/sine') : require('../model/policy.json');
 
 function generate(policy, game, goal, folder, plan, decisions) {
   const stats = {free: 0, forced: 0, ranked: 0, tools: 0};
   while (!game.flags.won && plan.length < 2000) {
-    const decision = decide(policy, game, goal, tree, plan.at(-1));
+    const decision = decide(policy, game, goal, model, plan.at(-1));
     const before = game.clone(false);
     policy.apply(game, decision.action);
     if (!policy.valid(before, game)) throw Error('Invalid action');
@@ -45,6 +47,7 @@ function play(id, goal, folder) {
   try {
     const result = generate(policy, game, goal, folder, plan, decisions);
     const summary = {id, goal, status: 'planning-engine-te', elapsed: (Date.now() - began) / 1000};
+    if (mode === 'sine') summary.policy = mode;
     save(path.join(folder, 'DECISIONS.json'), decisions);
     save(path.join(folder, 'RESULT.json'), {...summary, ...result});
     save(path.join(folder, 'COMPLETE.json'), summary);

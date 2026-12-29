@@ -7,11 +7,13 @@ const {goals, routeGoals} = require('../strategy/objectives');
 const {pickupFor} = require('../strategy/pickup');
 const verified = require('./verified.json');
 require('./policy');
+require('./compact');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const digest = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 assert.equal(digest(path.join(root, 'model/policy.json')), verified.model_sha256);
+assert.equal(digest(path.join(root, 'model/sine.br')), verified.sine_sha256);
 const text = read('README.md');
 const documented = [...text.matchAll(/^\|[^|]+([↑↓])\s*\|[^|]*\d[^|]*\|\s*`(\w+)`\s*\|$/gm)];
 assert.equal(goals.length, 8);

@@ -55,6 +55,12 @@ function explainRule(decisions, step) {
     else {
       const title = choice === entry.toolDecision ? '选道具' : entry.toolDecision ? '选位置' : '选动作';
       lines.push(`${title}：按估算代价排序，跳过 ${choice.skipped} 个候选。`);
+      if (choice.rule === 'sine') {
+        lines.push(`正弦模型得分：${choice.conditions[0].value} > 0，接受。`);
+        const other = choice.rejected;
+        if (other) lines.push(`对照：${actionName(other.action)} 得分 ${other.conditions[0].value} ≤ 0，跳过。`);
+        continue;
+      }
       if (choice.rejected) {
         const split = choice.conditions.findIndex((test, index) => test.operator !== choice.rejected.conditions[index]?.operator);
         if (split >= 0) {

@@ -16,25 +16,29 @@ function evaluate(tree, facts) {
   return {accept: node === 'accept', conditions};
 }
 
-function decide(policy, game, goal, tree, previous) {
+function decide(policy, game, goal, model, previous) {
   const pickup = pickupFor(policy, game);
   if (pickup) return {action: pickup.action, rule: 'free-pickup'};
   const {actions, access} = available(policy, game);
   const profile = routeGoals.includes(goal) ? 'conservation' : goal;
   const frame = context(policy, game, profile, access, previous);
   function select(options) {
-    let rejected;
-    const sorted = ordered(policy, game, options);
-    for (const [index, action] of sorted.entries()) {
-      if (sorted.length === 1) return {action, rule: 'only-option'};
+    // Look ahead one legal option: a lone survivor must bypass the classifier.
+    let action = options.next().value;
+    const second = options.next().value;
+    if (action && !second) return {action, rule: 'only-option'};
+    let rejected, skipped = 0;
+    while (action) {
       const facts = describe(policy, game, access, frame, action);
-      const {accept, conditions} = evaluate(tree, facts);
-      if (accept) return {action, rule: 'tree', conditions, skipped: index, rejected};
+      const {accept, conditions, rule = 'tree'} = typeof model === 'function' ? model(facts) : evaluate(model, facts);
+      if (accept) return {action, rule, conditions, skipped, rejected};
       if (!rejected) rejected = {action, conditions};
+      skipped++;
+      action = skipped === 1 ? second : options.next().value;
     }
-    throw Error(`No accepted candidate among ${sorted.length} options`);
+    throw Error(`No accepted candidate among ${skipped} options`);
   }
-  const decision = select(actions);
+  const decision = select(ordered(policy, game, actions).values());
   if (decision.action.kind !== 'tool') return decision;
   const site = select(placements(policy, game, access, decision.action.item));
   return {...site, toolDecision: decision};
