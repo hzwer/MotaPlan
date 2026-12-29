@@ -1,8 +1,8 @@
 'use strict';
 const fs = require('node:fs');
-const {CasePolicy} = require('./case_policy');
-const {pickupFor} = require('./pickup');
-const features = require('./case_features');
+const {CasePolicy} = require('../opening/policy');
+const {pickupFor} = require('../opening/pickup');
+const features = require('../opening/features');
 
 const [source, result, output] = process.argv.slice(2);
 const policy = new CasePolicy({model: source, firstRegion: true});

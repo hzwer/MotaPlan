@@ -1,5 +1,5 @@
 'use strict';
-const GS=require('./goal_state');
+const GS=require('../solver/goal_state');
 const TYPES=['collect','potion','fight','door','shop','event','tool','water'];
 const TOOLS=['pickaxe','bomb','centerFly','upFly','downFly','earthquake','bigKey','snow','superPotion'];
 const LOCAL=['open','door','key','potion','otherItem','enemy','enemyHP','enemyAttack','enemyDefense','event'];

@@ -1,5 +1,5 @@
 'use strict';
-const {phase,snapshot,terminalValue,compareTuple,objectives,objectiveValue}=require('../agent');
+const {phase,snapshot,terminalValue,compareTuple,objectives,objectiveValue}=require('./agent');
 const purchases=['hp','atk','def'];
 
 function structuralGain(before,after,action){

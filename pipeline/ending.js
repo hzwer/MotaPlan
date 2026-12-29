@@ -1,9 +1,9 @@
 'use strict';
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
-const strategy=require('./solver/strategy');
-const {save,complete}=require('./solver/artifacts');
-const {continueFrom,searchWidth}=require('./solver/continuation');
-const {snapshot}=require('./agent'),{RulePolicy}=require('./solver/actions');
+const strategy=require('../solver/strategy');
+const {save,complete}=require('./artifacts');
+const {continueFrom,searchWidth}=require('../solver/continuation');
+const {snapshot}=require('../solver/agent'),{RulePolicy}=require('../solver/actions');
 const get=key=>process.argv[process.argv.indexOf('--'+key)+1];
 const id=get('id'),source=get('source'),root=process.env.MOTA_OUTPUT;
 const input=path.join(root,source),out=path.join(root,id),start=Date.now();

@@ -1,7 +1,7 @@
 'use strict';
-const {CodePolicy}=require('../search');
-const {HierarchicalAgent}=require('../agent');
-const {buffSites}=require('../goal_state');
+const {CodePolicy}=require('./search');
+const {HierarchicalAgent}=require('./agent');
+const {buffSites}=require('./goal_state');
 
 class RulePolicy extends CodePolicy{
  constructor(opts={}){

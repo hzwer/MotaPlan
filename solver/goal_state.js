@@ -1,4 +1,5 @@
 'use strict';
+
 function schema(policy){
  const flags=Object.keys(new policy.engine.MotaGame(false).flags);
  const abilities=['cross','snow','fly','superPotion','pickaxe','bomb','centerFly','upFly','downFly','earthquake','bigKey','coin'];

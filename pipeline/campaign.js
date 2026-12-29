@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
-const {save,complete}=require('./solver/artifacts');
+const {save,complete}=require('./artifacts');
 const get=key=>process.argv[process.argv.indexOf('--'+key)+1];
 const id=get('id'),out=path.join(process.env.MOTA_OUTPUT,id),start=Date.now();
 const env={...process.env,MOTA_OUTPUT:out,MOTA_CONTROL:out};
@@ -11,19 +11,19 @@ const firstRegion=process.argv.includes('--first-region');
 function stages({allowEarlySpending}){
  const gate=allowEarlySpending?['--gate']:['--gate','--reserve-tool','auto'];
  return [
-  {name:'opening',script:'case_policy',args:['--seconds','300','--width','1','--bounds','--horizon','4','--strategic',...(firstRegion?['--first-region']:[])]},
-  ...(firstRegion?[{name:'middle',script:'search',args:['--seconds','180','--width','2']}]:[]),
-  {name:'economy',script:'run_joint',args:['--window','4','--economy','--rounds','5']},
-  {name:'encounter',script:'run_joint',args:gate},
-  {name:'expansion',script:'run_joint',args:[...gate,'--advance']},
-  {name:'ending',script:'archive_study',args:['--finish','--repair','--lookahead','--repair-budget','104','--tool-order','effect']}
+  {name:'opening',script:'../opening/policy',args:['--seconds','300','--width','1','--bounds','--horizon','4','--strategic',...(firstRegion?['--first-region']:[])]},
+  ...(firstRegion?[{name:'middle',script:'../solver/search',args:['--seconds','180','--width','2']}]:[]),
+  {name:'economy',script:'./plan',args:['--window','4','--economy','--rounds','5']},
+  {name:'encounter',script:'./plan',args:gate},
+  {name:'expansion',script:'./plan',args:[...gate,'--advance']},
+  {name:'ending',script:'./ending',args:['--finish','--repair','--lookahead','--repair-budget','104','--tool-order','effect']}
  ];
 }
 
 function runStage({name,script,args},previous){
  const folder=path.join(out,name);
  fs.mkdirSync(folder,{recursive:true});
- const command=[path.join(__dirname,script+'.js'),'--id',name,...args];
+ const command=[require.resolve(script),'--id',name,...args];
  if(name==='opening')command.push('--model',model);
  if(previous==='opening')command.push('--handoff',path.join(out,previous,'HANDOFF.json'));
  if(previous)command.push('--source',previous);

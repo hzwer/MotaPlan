@@ -45,9 +45,9 @@ function audit(model, plan) {
 }
 
 if (require.main === module) {
-  const [result, source = path.join(__dirname, 'model/cases.json')] = process.argv.slice(2);
+  const [result, source = path.join(__dirname, '../model/cases.json')] = process.argv.slice(2);
   const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
-  const report = audit(require('./records').decode(read(source)), result ? read(result).checkpoint.plan : []);
+  const report = audit(require('../opening/records').decode(read(source)), result ? read(result).checkpoint.plan : []);
   console.log(JSON.stringify(report, null, 2));
 }
 module.exports = {audit, describe};

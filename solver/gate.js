@@ -1,6 +1,6 @@
 'use strict';
 const strategy=require('./strategy');
-const {snapshot}=require('../agent');
+const {snapshot}=require('./agent');
 const {scan,offerEnding}=require('./story');
 const {wallDemand,escapeGap}=require('./diagnosis');
 const utilities=['bigKey','upFly','downFly','bomb','earthquake'];

@@ -1,10 +1,10 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {CasePolicy} = require('./case_policy');
-const features = require('./case_features');
+const {CasePolicy} = require('../opening/policy');
+const features = require('../opening/features');
 const {describe} = require('./audit');
-const {pickupFor} = require('./pickup');
+const {pickupFor} = require('../opening/pickup');
 
 function score(policy, game, before, neighbors, action, after) {
   const {schema, vectors, weights} = policy.caseModel;
@@ -100,8 +100,8 @@ function tieReason(lookahead) {
 
 if (require.main === module) {
   const [file, number] = process.argv.slice(2);
-  if (!file || !number) throw Error('Usage: node explain.js <opening/RESULT.json> <step>');
-  const policy = new CasePolicy({model: process.env.MOTA_MODEL || path.join(__dirname, 'model/cases.json')});
+  if (!file || !number) throw Error('Usage: npm run explain -- <opening/RESULT.json> <step>');
+  const policy = new CasePolicy({model: process.env.MOTA_MODEL || path.join(__dirname, '../model/cases.json')});
   const {plan} = JSON.parse(fs.readFileSync(file)).checkpoint;
   const {chosen, other, count, fields, lookahead, pickup} = explain(policy, plan, Number(number));
   if (pickup) return console.log(`第 ${number} 步，免费拾取：${pickup}。无损耗、剧情标志不变、可安全返回，不查询原型。`);

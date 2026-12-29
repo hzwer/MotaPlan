@@ -1,8 +1,8 @@
 'use strict';
 const path=require('path'),crypto=require('crypto');
-const {RulePolicy}=require('./solver/actions'),{snapshot,compareTuple,stateKey,objectives}=require('./agent');
-const {navigate,purchases}=require('./solver/strategy');
-const {loadResult,save:write}=require('./solver/artifacts');
+const {RulePolicy}=require('../solver/actions'),{snapshot,compareTuple,stateKey,objectives}=require('../solver/agent');
+const {navigate,purchases}=require('../solver/strategy');
+const {loadResult,save:write}=require('./artifacts');
 const args=process.argv.slice(2),get=key=>args[args.indexOf('--'+key)+1];
 const id=get('id'),source=get('source'),goal=get('trim'),root=process.env.MOTA_OUTPUT,out=path.join(root,id);
 const resourceGoal=objectives.includes(goal);
@@ -10,7 +10,7 @@ const incomePolicy=args.includes('--income-policy')?get('income-policy'):resourc
 const branch=args.includes('--branch')?get('branch'):'';
 const policy=new RulePolicy(),{MotaGame,DIRS}=policy.engine;
 const input=loadResult(path.join(root,source,branch));
-const slimeIds=new Set(['greenSlime','redSlime','blackSlime','slimelord']);
+const {slimeIds}=require('../solver/objectives');
 const started=Date.now(),deadline=started+1000*Number(get('seconds'));
 let plan=input.checkpoint.plan,tests=0,accepted=0,lastSave=0,reapproaches=0,blockedSkips=0;
 function score(game,moves){
@@ -147,11 +147,11 @@ function replaceIncome(error,candidate,anchor,base,segment,trace){
    attempt.failure=failure.message;
    rejected.replacement=(rejected.replacement||0)+1;
    if(incomePolicy==='liquid'&&!change.earlyHeal&&failure.message.startsWith('Cannot defeat')){
-    const earlier=require('./solver/timing').earlyHealing(alternate,failure.index);
+    const earlier=require('../solver/timing').earlyHealing(alternate,failure.index);
     if(earlier)return consider(earlier,{...change,earlyHeal:true});
    }
    if(incomePolicy==='liquid'&&change.sold&&!change.restock){
-    for(const retry of require('./solver/timing').restockKey(policy,alternate,failure)){
+    for(const retry of require('../solver/timing').restockKey(policy,alternate,failure)){
      if(consider(retry.candidate,{...change,restock:retry.key,door:retry.door}))return true;
     }
    }
@@ -170,7 +170,7 @@ function replaceIncome(error,candidate,anchor,base,segment,trace){
   break;
  }
  if(incomePolicy==='liquid'){
-  const sale=require('./solver/timing').keySale(policy,game,actions,needed);
+  const sale=require('../solver/timing').keySale(policy,game,actions,needed);
   if(sale){
    const alternate=candidate.slice();
    alternate.splice(error.index,0,sale.action);
@@ -211,7 +211,7 @@ const allocation=args.includes('--allocation');
 const bridge=args.includes('--bridge');
 const redirect=args.includes('--redirect');
 if(timing||allocation||redirect){
- const {timingWindows,purchaseWindows,bridgeBattle,equipmentWindows,bridgeIncome}=require('./solver/timing');
+ const {timingWindows,purchaseWindows,bridgeBattle,equipmentWindows,bridgeIncome}=require('../solver/timing');
  const cache=new Map(),events=[];
  const refresh=anchor=>replay(plan,anchor?cache.get(anchor):seed,anchor,cache,plan.length,false,0,events);
  refresh(0);

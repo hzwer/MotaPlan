@@ -1,9 +1,9 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {CasePolicy} = require('./case_policy');
-const features = require('./case_features');
-const {audit} = require('./audit');
+const {CasePolicy} = require('../opening/policy');
+const features = require('../opening/features');
+const {audit} = require('../tools/audit');
 
 const [source, result, directory] = process.argv.slice(2);
 const policy = new CasePolicy({model: source, width: 1, firstRegion: true});

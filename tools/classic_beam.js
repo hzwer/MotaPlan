@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {createHash}=require('crypto');
 const get=key=>process.argv[process.argv.indexOf('--'+key)+1];
 const root=process.env.MOTA_CONTROL||__dirname;
-const gameDir=path.resolve(process.env.MOTA_GAME||path.join(__dirname,'game-delivery'));
+const gameDir=path.resolve(process.env.MOTA_GAME||path.join(__dirname,'../game-delivery'));
 const {MotaGame,FLOORS_BASE,DIRS}=require(path.join(gameDir,'engine'));
 const {computeFrontier,navigateTo,FLOOR_IDX}=require(path.join(gameDir,'frontier'));
 const id=get('id'),out=path.join(process.env.MOTA_OUTPUT,id);

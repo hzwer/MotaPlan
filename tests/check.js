@@ -2,21 +2,39 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const {compact} = require('./distill');
+const {compact} = require('../training/distill');
 
-const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
-const {encode, decode} = require('./records');
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const {goals} = require('../solver/objectives');
+const documented = [...read('README.md').matchAll(/^\|[^|]+([↑↓])\s*\|[^|]*\d[^|]*\|\s*`(\w+)`\s*\|$/gm)];
+assert.equal(goals.length, 8);
+assert.deepEqual(documented.map(match => match[2]).sort(), [...goals].sort());
+for (const [, direction, goal] of documented) assert.equal(direction, goal === 'min_moves' ? '↓' : '↑');
+for (const command of Object.values(require('../package.json').scripts)) {
+  const [, entry] = command.split(' ');
+  assert.ok(fs.statSync(path.join(root, entry)).isFile(), entry);
+}
+for (const directory of ['opening', 'pipeline', 'solver', 'tools', 'training']) {
+  for (const file of fs.readdirSync(path.join(root, directory)).filter(name => name.endsWith('.js'))) {
+    const code = read(path.join(directory, file));
+    for (const [, dependency] of code.matchAll(/require\(['"](\.[^'"]+)['"]\)/g))
+      require.resolve(path.resolve(root, directory, dependency));
+  }
+}
+console.log(`Checked ${goals.length} documented objectives, command entry points and module paths`);
+const {encode, decode} = require('../opening/records');
 const data = JSON.parse(read('model/cases.json'));
 const model = decode(data);
 assert.deepEqual(encode(model), data);
 assert.equal(model.source.scope, 'first-region');
-const {audit} = require('./audit');
+const {audit} = require('../tools/audit');
 const report = audit(model, []);
 assert.ok(report.rows.every(row => !row.afterBoss));
 assert.ok(report.rows.every(row => !['collect', 'potion'].includes(row.kind)));
 assert.throws(() => audit(model, [{}]));
 assert.deepEqual(audit(model, [{rule: 'free-pickup', id: 'yellowKey'}]).pickups, {yellowKey: 1});
-const {compileMetric} = require('./metric');
+const {compileMetric} = require('../opening/metric');
 const metric = compileMetric(model);
 const probe = model.vectors[0].slice();
 probe[model.schema.names.indexOf('flag_f10_win')] = 1;
@@ -27,7 +45,7 @@ for (const query of [model.vectors[0], probe]) {
       assert.equal(metric.distance(prepared, target, end), metric.distance(query, target, end));
   }
 }
-const {pickupFor} = require('./pickup');
+const {pickupFor} = require('../opening/pickup');
 const point = {fid: 'test', x: 2, y: 1, info: {id: 'yellowKey', cls: 'items'}};
 const start = {flags: {}, items: {yellowKey: 0}, floorId: 'test', x: 1, y: 1,
   hp: 10, atk: 1, def: 1, money: 0, getTileCheckDamage: () => 0,
@@ -58,22 +76,22 @@ const sample = {schema: {names: ['kind_shop', 'kind_fight', 'hp']}, weights: [1,
 assert.deepEqual(compact(sample, 2).vectors, [[1,0,2], [0,1,4]]);
 assert.throws(() => compact(sample, 1));
 
-const {RulePolicy} = require('./solver/actions');
+const {RulePolicy} = require('../solver/actions');
 assert.equal(RulePolicy.prototype.nearestState, undefined);
 const visited = new Set();
 function checkRuleDependencies(file) {
   if (visited.has(file)) return;
   visited.add(file);
   const code = fs.readFileSync(file, 'utf8');
-  assert.doesNotMatch(code, /\b(?:CasePolicy|caseModel|nearestState|MOTA_MODEL)\b|cases\.json/, file);
+  assert.doesNotMatch(code, /\b(?:CasePolicy|caseModel|nearestState|MOTA_MODEL)\b|cases\.json|\.\.\/(?:opening|training)\//, file);
   for (const [,dependency] of code.matchAll(/require\(['"](\.[^'"]+)['"]\)/g)) {
     checkRuleDependencies(require.resolve(path.resolve(path.dirname(file), dependency)));
   }
 }
-for (const entry of ['search.js', 'run_joint.js', 'archive_study.js', 'route_trim.js']) {
-  checkRuleDependencies(path.join(__dirname, entry));
+for (const entry of ['solver/search.js', 'pipeline/plan.js', 'pipeline/ending.js', 'pipeline/trim.js']) {
+  checkRuleDependencies(path.join(root, entry));
 }
-const {CasePolicy} = require('./case_policy');
+const {CasePolicy} = require('../opening/policy');
 const boundary = {firstRegion: true, nearestState() { throw Error('Lookahead crossed the boundary'); }};
 const afterBoss = {flags: {f10_win: true}, hp: 1, items: {yellowKey: 0}};
 assert.equal(CasePolicy.prototype.probe.call(boundary, afterBoss, 4, {}).steps, 0);

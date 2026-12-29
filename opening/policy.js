@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('fs'),path=require('path'),{RulePolicy}=require('./solver/actions'),{snapshot,terminalValue,compareTuple}=require('./agent'),
- F=require('./case_features'),{pickupFor}=require('./pickup');
+const fs=require('fs'),path=require('path'),{RulePolicy}=require('../solver/actions'),{snapshot,terminalValue,compareTuple}=require('../solver/agent'),
+ F=require('./features'),{pickupFor}=require('./pickup');
 class CasePolicy extends RulePolicy{
  constructor(opts){super(opts);this.caseModel=require('./records').decode(JSON.parse(fs.readFileSync(opts.model)));F.init(this);
   this.width=opts.width||2;this.stats.caseDistances=0;this.stats.prototypeCount=this.caseModel.vectors.length;
@@ -8,7 +8,7 @@ class CasePolicy extends RulePolicy{
   this.bounds=opts.bounds&&this.width===1&&this.caseModel.schema.version===4;
   this.horizon=opts.horizon||0;
   this.firstRegion=!!opts.firstRegion||this.caseModel.source?.scope==='first-region';
-  this.strategy=opts.strategic?require('./solver/strategy'):null;
+  this.strategy=opts.strategic?require('../solver/strategy'):null;
   this.stats.forks=0;this.stats.lookahead=0;this.stats.freePickups=0;
   if(this.bounds){
    if(!this.caseModel.weights.every(weight=>Number.isFinite(weight)&&weight>=0))throw Error('Invalid distance weights');

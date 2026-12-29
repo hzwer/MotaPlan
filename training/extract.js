@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('fs'),path=require('path'),crypto=require('crypto'),{CodePolicy}=require('./search'),F=require('./case_features');
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),{CodePolicy}=require('../solver/search'),F=require('../opening/features');
 const version=process.argv.includes('--local')?4:3;
 const a=new CodePolicy({seconds:1}),S=F.schema(a,version);F.init(a);
 const {MotaGame,DIRS}=a.engine,originalStep=MotaGame.prototype.step,originalItem=MotaGame.prototype.useItem,

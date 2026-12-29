@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {HierarchicalAgent,terminalValue,snapshot,compareTuple}=require('./agent');
 class CodePolicy extends HierarchicalAgent {
  constructor(opts={}) {

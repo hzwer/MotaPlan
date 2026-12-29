@@ -1,10 +1,11 @@
 const fs=require('fs'),path=require('path'),http=require('http');
+const {goals,slimeIds}=require('../solver/objectives');
 async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',timeoutSeconds=600,progress=null,metric='hp',controller=null}={}){
  dataRoot=path.resolve(dataRoot);
  metric=metric||JSON.parse(fs.readFileSync(path.join(dataRoot,'objective.json'),'utf8')).metric;
- const ranks={hp:'生命',yellow_keys:'黄钥匙',blue_keys:'蓝钥匙',monsters:'存活怪物数量',max_stats:'最高攻防和',min_stats:'最低攻防和',min_moves:'生命'};
- if(!ranks[metric])throw Error('Unknown objective');
- const rank=ranks[metric];
+ const ranks={yellow_keys:'黄钥匙',blue_keys:'蓝钥匙',monsters:'存活怪物数量',max_stats:'最高攻防和',min_stats:'最低攻防和'};
+ if(!goals.includes(metric)&&!Object.hasOwn(ranks,metric))throw Error('Unknown objective');
+ const rank=Object.hasOwn(ranks,metric)?ranks[metric]:'生命';
  const {decode}=require(path.join(dataRoot,'codec.js')),tokens=decode(dataRoot,obj);
  if(metric==='min_moves'&&tokens.some(t=>t.startsWith('move:')))throw Error('Direct movement teleport commands are not allowed for min_moves');
  const {chromium}=require('playwright');
@@ -28,7 +29,7 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;let browser;
  try{
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,executablePath:process.env.MOTA_CHROMIUM});
   const page=await browser.newPage({viewport:{width:1000,height:850}}),errors=[];
   page.on('pageerror',e=>{if(errors.length<20)errors.push(e.message)});
   await page.route('**/*',route=>{
@@ -41,19 +42,20 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
   });
   await page.goto('http://127.0.0.1:'+port+'/games/51/',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.core&&typeof core==='object'&&core.material?.images?.images?.['hero.png']&&core.initStatus?.maps?.MT1,null,{timeout:120000});
-  await page.evaluate(({tokens,seed,metric,rank})=>{
+  await page.evaluate(({tokens,seed,metric,rank,slimes})=>{
    window.__terminal=null;window.__invalid=null;window.__preRank=null;window.__moves=0;
    const oldMove=core.control.moveOneStep;
    core.control.moveOneStep=function(...args){window.__moves++;return oldMove.apply(core.control,args)};core.moveOneStep=core.control.moveOneStep.bind(core.control);
    function census(){
-    const types=new Set(['greenSlime','redSlime','blackSlime','slimelord']);
+    const types=new Set(slimes);
     const alive=core.searchBlockWithFilter(block=>['enemys','enemy48'].includes(block.event.cls),core.floorIds);
     const remaining=alive.map(({floorId,x,y,block})=>({floor:floorId,x,y,id:block.event.id}));
     return {monsters:alive.length,slimes:remaining.filter(row=>types.has(row.id)).length,remaining};
    }
    function score(){
     if(metric==='min_moves')return core.status.hero.steps;
-    if(metric==='hp')return core.status.hero.hp;
+    if(['hp','atk','def','money'].includes(metric))return core.status.hero[metric];
+    if(metric==='slimes')return census().slimes;
     if(metric==='yellow_keys')return core.itemCount('yellowKey');
     if(metric==='blue_keys')return core.itemCount('blueKey');
     if(metric==='max_stats'||metric==='min_stats')return core.status.hero.atk+core.status.hero.def;
@@ -81,7 +83,7 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
      const hp=core.status.hero.hp,keys=score();
      if(metric==='min_moves'&&keys!==window.__moves){window.__invalid='Movement counter mismatch';throw Error(window.__invalid)}
      if(!Number.isFinite(hp)||hp<=0||!Number.isSafeInteger(keys)||keys<0){window.__invalid='Invalid pre-ranking state';throw Error(window.__invalid)}
-     window.__preRank={hp,keys,yellowKeys:core.itemCount('yellowKey'),money:core.status.hero.money,census:metric==='min_moves'?census():null};
+     window.__preRank={hp,keys,yellowKeys:core.itemCount('yellowKey'),money:core.status.hero.money,census:['min_moves','monsters','slimes'].includes(metric)?census():null};
     }
     return oldSetFlag.call(core,k,v);
    };
@@ -90,7 +92,7 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
     if(!window.__terminal.inventory)window.__terminal.inventory={
      yellowKeys:core.itemCount('yellowKey'),money:core.status.hero.money,
      beforeYellowKeys:window.__preRank?.yellowKeys,beforeMoney:window.__preRank?.money};
-    if(metric==='min_moves'&&!window.__terminal.census){
+    if(window.__preRank?.census&&!window.__terminal.census){
      const result=census();
      if(JSON.stringify(result)!==JSON.stringify(window.__preRank.census))window.__invalid='Terminal census mismatch';
      window.__terminal.census=result;
@@ -101,7 +103,7 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
    core.values.moveSpeed=10;core.values.floorChangeTime=0;
    core.resetGame=core.events.resetGame;
    core.events.startGame('',seed,tokens);core.status.replay.speed=24;core.status.replay.pausing=false;
-  },{tokens,seed:obj.seed,metric,rank});
+  },{tokens,seed:obj.seed,metric,rank,slimes:[...slimeIds]});
   if(controller)return await controller(page,{tokens,metric,rank});
   const start=Date.now();let result=null;
   while(Date.now()-start<timeoutSeconds*1000){
@@ -116,7 +118,7 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
   if(!result)throw Error('Native replay timed out');
   if(result.status!=='won'||result.mode!=='纯净版'||result.ending!=='TE'||result.rank!==rank||result.feature||result.addhp||result.remaining)throw Error('Wrong ending/ranking/mode or actions after victory');
   if(!Number.isSafeInteger(result.score)||result.score<0||result.score!==result.pre_ranking_score||!(result.pre_ranking_hp>0))throw Error('Invalid metric or pre-ranking life');
-  const expected=metric==='min_moves'?result.pre_ranking_hp:metric==='min_stats'?1000000000-99999*result.score:result.score;
+  const expected=rank==='生命'?result.pre_ranking_hp:metric==='min_stats'?1000000000-99999*result.score:result.score;
   if(result.hp!==expected)throw Error('Native ranking conversion mismatch');
   if(metric==='min_moves'&&result.moves!==result.observed_moves)throw Error('Movement callback counter mismatch');
   return{...result,seconds:(Date.now()-start)/1000,errors};

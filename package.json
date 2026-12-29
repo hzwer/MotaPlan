@@ -8,7 +8,9 @@
     "solve": "node cli.js solve",
     "classic": "node cli.js classic",
     "trim": "node cli.js trim",
-    "verify": "node replay.js",
-    "check": "node check.js"
+    "verify": "node tools/replay.js",
+    "audit": "node tools/audit.js",
+    "explain": "node tools/explain.js",
+    "check": "node tests/check.js"
   }
 }

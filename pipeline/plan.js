@@ -1,10 +1,10 @@
 'use strict';
 const fs=require('fs'),path=require('path');
-const {RulePolicy}=require('./solver/actions');
-const strategy=require('./solver/strategy');
-const economy=require('./solver/economy');
-const searchGate=require('./solver/gate');
-const {save,loadResult,complete}=require('./solver/artifacts');
+const {RulePolicy}=require('../solver/actions');
+const strategy=require('../solver/strategy');
+const economy=require('../solver/economy');
+const searchGate=require('../solver/gate');
+const {save,loadResult,complete}=require('./artifacts');
 const args=process.argv.slice(2),get=key=>args[args.indexOf('--'+key)+1];
 const id=get('id'),source=get('source'),root=process.env.MOTA_OUTPUT,control=process.env.MOTA_CONTROL;
 const out=path.join(root,id),policy=new RulePolicy();

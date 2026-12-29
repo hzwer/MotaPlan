@@ -1,8 +1,8 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {CasePolicy} = require('./case_policy');
-const features = require('./case_features');
+const {CasePolicy} = require('../opening/policy');
+const features = require('../opening/features');
 
 const [source, teacher, output] = process.argv.slice(2);
 const policy = new CasePolicy({model: source, width: 1, bounds: true, horizon: 4, strategic: true});

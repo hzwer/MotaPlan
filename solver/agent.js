@@ -2,7 +2,7 @@
 // Code policy: goal -> event/region options -> resource branches -> legal navigation.
 // The supplied planning engine is a model; original H5 replay remains authoritative.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const DEFAULT_GAME = path.resolve(process.env.MOTA_GAME || path.join(__dirname, 'game-delivery'));
+const DEFAULT_GAME = path.resolve(process.env.MOTA_GAME || path.join(__dirname, '../game-delivery'));
 const TOOLS = ['pickaxe','bomb','centerFly','upFly','downFly','earthquake','bigKey','snow'];
 function snapshot(g) {
   return {floor:g.floorId,x:g.x,y:g.y,hp:g.hp,atk:g.atk,def:g.def,money:g.money,
@@ -29,7 +29,7 @@ function stateKey(g) {
     g.visited,g.maxVisitedIdx,g.enemys
   ])).digest('hex');
 }
-const objectives=['hp','atk','def','yellow_keys','money'];
+const {resourceGoals: objectives}=require('./objectives');
 function objectiveValue(game,goal){
   if(!objectives.includes(goal))throw Error('Unknown objective');
   return goal==='yellow_keys'?game.items.yellowKey:game[goal];

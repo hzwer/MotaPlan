@@ -1,5 +1,5 @@
 'use strict';
-const {snapshot}=require('../agent');
+const {snapshot}=require('./agent');
 const {summarize,select,combatGrowth}=require('./strategy');
 const {rescueGap}=require('./diagnosis');
 const searchGate=require('./gate');

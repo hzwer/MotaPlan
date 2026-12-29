@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const [operation, id, ...args] = process.argv.slice(2);
-const scripts = {solve: 'campaign.js', classic: 'classic_beam.js', trim: 'route_trim.js'};
+const scripts = {solve: 'pipeline/campaign.js', classic: 'tools/classic_beam.js', trim: 'pipeline/trim.js'};
 const option = flag => args[args.indexOf(flag) + 1];
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(value);
 if (!Object.hasOwn(scripts, operation) || !validId(id) || args.includes('--id')) {
@@ -19,7 +19,7 @@ for (const file of ['engine.js', 'frontier.js', 'project/items.js']) {
 if (operation === 'trim') {
   if (!args.includes('--source') || !validId(option('--source')) || !args.includes('--trim'))
     throw Error('Use --source <existing-run-id> --trim <goal>');
-  if (!['hp','atk','def','money','yellow_keys','monsters','slimes','min_moves'].includes(option('--trim')))
+  if (!require('./solver/objectives').goals.includes(option('--trim')))
     throw Error('Unknown goal');
   if (args.includes('--branch') && !validId(option('--branch'))) throw Error('Invalid branch');
   if (args.includes('--blocks') && !args.includes('--reorder')) args.push('--reorder');
