@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {optimize} = require('./shops');
+const {slimeIds} = require('../strategy/objectives');
 const root = path.resolve(process.env.MOTA_GAME || 'game-delivery');
-const {MotaGame, DIRS, FLOORS_BASE} = require(path.join(root, 'engine.js'));
+const {MotaGame, DIRS, FLOORS_BASE, MAPS} = require(path.join(root, 'engine.js'));
 const {decode} = require(path.join(root, 'codec.js'));
 const {computeFrontier, navigateTo} = require(path.join(root, 'frontier.js'));
 const directions = new Map(DIRS.map(dir => [dir.name, dir]));
@@ -26,12 +27,22 @@ function advance(game, {token, choices}, index, events) {
       game.getTileCheckDamage(col, row) || game.fgmaps[floor]?.[row]?.[col] === 103)) {
     const block = game.getBlockInfo(col, row);
     events.push({index, floor, col, row, x: game.x, y: game.y, token, id: block?.id, cls: block?.cls,
-      atk: game.atk, def: game.def, water: game.items.superPotion, moves: game.moves});
+      atk: game.atk, def: game.def, money: game.money, water: game.items.superPotion, moves: game.moves, sealed: game.flags.TE});
   }
   if (dir) {
     if (!game.isNoPass(col, row)) game.moves++;
     const queue = [...choices];
+    const keys = game.items.yellowKey, money = game.money, hp = game.hp;
     game.step(token, queue);
+    if (events && events.at(-1)?.index === index) {
+      const event = events.at(-1);
+      event.loss = hp - game.hp;
+      event.cost = money - game.money;
+      event.boost = game.atk > event.atk && game.def > event.def;
+      if (event.cost < 0 && keys > game.items.yellowKey && keys - game.items.yellowKey === choices.length - 1) {
+        event.keysSold = keys - game.items.yellowKey;
+      }
+    }
     if (queue.length && !(game.flags.won && queue.length === 1 && queue[0] === 0)) throw Error('Unused menu choice');
   } else if (token.startsWith('fly:')) {
     if (!game._isNearStair() || floor === token.slice(4)) throw Error('Invalid flight');
@@ -134,7 +145,31 @@ function approaches(game, target) {
   return paths;
 }
 
-function reconnect(trace) {
+function reordered(game, group, target, limit, across) {
+  if (across ? group.length > 5 || limit < 15 : group.length < 2) return [];
+  const paths = [];
+  const orders = across ? [group] : [group.slice(1).concat(group[0]), [group.at(-1), ...group.slice(0, -1)]];
+  if (group.length > 1) orders.unshift(group.slice().reverse());
+  for (const order of orders) {
+    const branch = game.clone(true);
+    try {
+      for (const point of order) {
+        if (branch.route.length >= limit || branch.getBlockInfo(point.col, point.row, point.floor)?.id !== point.id) break;
+        if (across) navigateTo(branch, point.floor, point.col, point.row);
+        else branch.walkTo(point.col, point.row);
+      }
+      if (group.some(point => branch.getBlockInfo(point.col, point.row, point.floor)?.id === point.id)) continue;
+      if (across) navigateTo(branch, target.floor, target.x, target.y, {moveOnly: true});
+      else branch.moveTo(target.x, target.y);
+      if (branch.route.length < limit) paths.push(branch.route);
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof ReferenceError) throw error;
+    }
+  }
+  return paths;
+}
+
+function reconnect(trace, reorder = false, across = false) {
   const {events} = trace;
   let actions = trace.actions, right = actions.length, best = trace.game.moves;
   for (let first = events.length - 1; first > 0; first--) {
@@ -142,17 +177,31 @@ function reconnect(trace) {
     if (start >= right) continue;
     const game = resume(trace, start);
     const options = [];
-    for (const target of events.slice(first, first + 9)) {
+    const group = [];
+    let crossed = false;
+    for (const target of events.slice(first, first + (reorder ? 11 : 9))) {
+      if (reorder) {
+        if (target.index > right || (!across && target.floor !== game.floorId)) break;
+        const transfer = target.token.startsWith('fly:') || ['upFloor', 'downFloor'].includes(target.id);
+        if (!across || (crossed && !transfer)) {
+          for (const path of reordered(game, group, target, target.index - start, across)) options.push({path, target});
+        }
+        if (['items', 'enemys'].includes(target.cls)) group.push(target);
+        else if (transfer) crossed = true;
+        else if (across) break;
+        continue;
+      }
       if (target.index >= right || target.floor !== game.floorId) continue;
       if (!directions.has(target.token) && !target.token.startsWith('fly:')) continue;
       for (const path of approaches(game, target)) {
         if (start + path.length <= target.index) options.push({path, target});
       }
     }
+    if (reorder) options.sort((left, right) => (right.target.index - right.path.length) - (left.target.index - left.path.length));
     for (const {path, target} of options) {
       const bridge = unpack(path);
-      bridge.at(-1).choices = actions[target.index].choices;
-      const candidate = actions.slice(0, start).concat(bridge, actions.slice(target.index + 1));
+      if (!reorder) bridge.at(-1).choices = actions[target.index].choices;
+      const candidate = actions.slice(0, start).concat(bridge, actions.slice(target.index + Number(!reorder)));
       const result = trial(trace, candidate, start);
       if (!result || result.moves >= best) continue;
       actions = candidate;
@@ -167,8 +216,7 @@ function reconnect(trace) {
 function spareKeys(trace) {
   const {actions, events} = trace;
   let best = trace;
-  const sales = events.filter(event => event.floor === 'MT28' && event.id === 'specialTrader' &&
-    actions[event.index].choices.length > 1 && actions[event.index].choices.slice(0, -1).every(choice => choice === 0));
+  const sales = events.filter(event => event.keysSold);
   for (const sale of sales.reverse()) {
     const planned = new Set(events.filter(event => event.index > sale.index && event.cls === 'enemys')
       .map(event => `${event.floor}:${event.col},${event.row}`));
@@ -213,15 +261,205 @@ function spareKeys(trace) {
   return best;
 }
 
+function survivors(game) {
+  let monsters = 0, slimes = 0;
+  for (const map of Object.values(game.maps)) for (const row of map) for (const tile of row) {
+    const block = MAPS[tile];
+    if (block?.cls !== 'enemys' && block?.cls !== 'enemy48') continue;
+    monsters++;
+    if (slimeIds.has(block.id)) slimes++;
+  }
+  return {monsters, slimes};
+}
+
 function shorten(route) {
-  for (const [pass, rounds] of [[moves, 12], [reconnect, 5]]) {
+  const passes = [[moves, 12], [reconnect, 5], [trace => reconnect(trace, true), 4],
+    [replaceFights, 1], [trace => reconnect(trace, true, true), 3]];
+  let counts = survivors(route.game);
+  for (const [pass, rounds] of passes) {
     for (let round = 0; round < rounds; round++) {
       const next = pass(route);
       if (next === route) break;
+      const remaining = survivors(next.game);
+      if (remaining.monsters < counts.monsters || remaining.slimes < counts.slimes) break;
+      counts = remaining;
       route = next;
     }
   }
   return route.game;
+}
+
+function visit(game, point, choices = []) {
+  navigateTo(game, point.fid, point.x, point.y, {choicesQueue: [...choices]});
+}
+
+function replaceFights(trace) {
+  const {actions, events} = trace;
+  let best = trace;
+  for (const [end, flight] of events.entries()) {
+    if (!flight.token.startsWith('fly:')) continue;
+    for (let first = end - 1; first > 0 && events[first].cls === 'enemys'; first--) {
+      const start = events[first - 1].index + 1;
+      const skipped = events.slice(first, end);
+      const lost = skipped.reduce((sum, event) => sum - event.cost, 0);
+      const nextShop = events.slice(end).find(event => event.cost > 0 && event.money - lost < event.cost);
+      if (!nextShop || skipped.length < 2) continue;
+      const game = resume(trace, start);
+      game.recordRoute = true;
+      try {
+        navigateTo(game, flight.floor, flight.x, flight.y, {moveOnly: true});
+        for (let index = flight.index; index < nextShop.index; index++) advance(game, actions[index], index);
+        const missing = nextShop.cost - game.money;
+        if (missing > 0) {
+          const target = computeFrontier(game).frontier.filter(point => point.info?.cls === 'enemys' &&
+            (!slimeIds.has(point.info.id) || skipped.some(event => slimeIds.has(event.id))) &&
+            !skipped.some(event => event.floor === point.fid && event.col === point.x && event.row === point.y) &&
+            game.getEnemyDamage(point.info.id) === 0 && game.enemys[point.info.id].money >= missing)
+            .sort((left, right) => game.enemys[right.info.id].money - game.enemys[left.info.id].money)[0];
+          if (!target) continue;
+          visit(game, target);
+          navigateTo(game, nextShop.floor, nextShop.x, nextShop.y, {moveOnly: true});
+        }
+        const candidate = actions.slice(0, start).concat(unpack(game.route), actions.slice(nextShop.index));
+        const result = trial(trace, candidate, start);
+        if (result && result.moves < best.game.moves) best = replay(candidate);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof ReferenceError) throw error;
+      }
+    }
+  }
+  return best;
+}
+
+function resupply(trace, goal) {
+  let best = trace.game;
+  const choice = goal === 'atk' ? 1 : 2;
+  for (const shop of trace.events.filter(event => event.id === 'blueShop' && event.cost > 0).reverse()) {
+    const menu = trace.actions[shop.index].choices;
+    if (menu[0] === choice) continue;
+    let game = resume(trace, shop.index);
+    game.recordRoute = true;
+    try {
+      game.step(shop.token, [choice, menu.at(-1)]);
+      for (let index = shop.index + 1; index < trace.actions.length; index++) {
+        const action = trace.actions[index];
+        const dir = directions.get(action.token);
+        const enemy = dir && game.getBlockInfo(game.x + dir.dx, game.y + dir.dy);
+        if (enemy?.cls === 'enemys' && game.getEnemyDamage(enemy.id) >= game.hp) {
+          let healed = game;
+          for (const point of computeFrontier(game).frontier) {
+            if (point.info?.cls !== 'items') continue;
+            const branch = game.clone(true);
+            visit(branch, point);
+            if (branch.hp <= healed.hp) continue;
+            navigateTo(branch, game.floorId, game.x, game.y, {moveOnly: true});
+            healed = branch;
+          }
+          game = healed;
+        }
+        advance(game, action, index);
+      }
+      if (game.flags.won && game.flags.TE && game[goal] > best[goal]) {
+        const actions = trace.actions.slice(0, shop.index).concat(unpack(game.route));
+        best = replay(actions).game;
+      }
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof ReferenceError) throw error;
+    }
+  }
+  return best;
+}
+
+function collect(game, floor, objective) {
+  const targets = computeFrontier(game).frontier;
+  let changed = false;
+  for (const point of targets) {
+    if (floor && floor !== point.fid) continue;
+    const block = game.getBlockInfo(point.x, point.y, point.fid);
+    if (!block || block.id !== point.info?.id) continue;
+    if (block.cls === 'enemys' && game.enemys[block.id].money > 0 && game.getEnemyDamage(block.id) === 0) {
+      visit(game, point);
+    } else if (objective && block.cls === 'items') {
+      visit(game, point);
+    } else if (floor && objective === 'hp' && block.id === 'trader' && !game.tradersDone[`${point.fid}@${point.x},${point.y}`]) {
+      const preview = game.clone(false);
+      visit(preview, point, [0]);
+      if (preview.hp <= game.hp) continue;
+      visit(game, point, [0]);
+    } else continue;
+    changed = true;
+  }
+  return changed;
+}
+
+function fundUpgrade(trace, goal) {
+  const {events, actions} = trace;
+  const sale = events.find(event => event.keysSold);
+  const flights = events.filter(event => event.token.startsWith('fly:'));
+  const sweep = flights.find(event => event.sealed), exit = flights.at(-1);
+  if (!sale || !sweep || sweep === exit) return trace.game;
+  const shops = events.filter(event => event.id === 'blueShop' && event.cost > 0);
+  const fights = events.filter(event => event.cls === 'enemys' && event.loss > 0 &&
+    event.index > sale.index && event.index < sweep.index).sort((left, right) => right.loss - left.loss);
+  const plans = new Map();
+  for (const fight of fights.slice(0, 4)) {
+    const anchor = events.findLast(event => event.index <= fight.index && event.boost) || fight;
+    const shop = shops.find(event => event.index > fight.index && event.index < sweep.index);
+    if (shop && anchor.index > sale.index) plans.set(anchor, shop);
+  }
+  if (goal === 'money') plans.set(sweep, null);
+  const price = -sale.cost / sale.keysSold;
+  const sell = (game, count) => {
+    const menu = actions[sale.index].choices;
+    if (count) navigateTo(game, sale.floor, sale.col, sale.row, {choicesQueue: [...Array(count).fill(menu[0]), menu.at(-1)]});
+  };
+  const worth = game => goal === 'money' ? game.money + game.items.yellowKey * price : game.hp;
+  let best = trace.game;
+  for (const [anchor, shop] of plans) {
+    try {
+      let game = resume(trace, anchor.index);
+      game.recordRoute = true;
+      collect(game);
+      if (shop) {
+        const count = Math.max(0, Math.ceil((shop.cost - game.money) / price));
+        if (count > game.items.yellowKey) continue;
+        sell(game, count);
+        const menu = actions[shop.index].choices;
+        navigateTo(game, shop.floor, shop.col, shop.row, {choicesQueue: [...menu]});
+        navigateTo(game, anchor.floor, anchor.x, anchor.y, {moveOnly: true});
+        for (let index = anchor.index; index < sweep.index; index++) {
+          const action = actions[index];
+          advance(game, index === shop.index ? {...action, choices: [menu.at(-1)]} : action, index);
+        }
+      }
+      for (let round = 0; round < 12; round++) {
+        collect(game, null, goal);
+        if (!game.items.yellowKey) break;
+        let winner = game;
+        for (const door of computeFrontier(game).frontier.filter(point => point.info?.id === 'yellowDoor')) {
+          const branch = game.clone(true);
+          visit(branch, door);
+          for (let depth = 0; depth < 8; depth++) {
+            if (!collect(branch, door.fid, goal)) break;
+          }
+          if (worth(branch) > worth(winner)) winner = branch;
+        }
+        if (winner === game) break;
+        game = winner;
+      }
+      if (goal === 'money') sell(game, game.items.yellowKey);
+      for (const later of shops.filter(event => event.index > sweep.index && event.index < exit.index)) {
+        navigateTo(game, later.floor, later.col, later.row, {choicesQueue: [...actions[later.index].choices]});
+      }
+      navigateTo(game, exit.floor, exit.x, exit.y, {moveOnly: true});
+      const candidate = actions.slice(0, anchor.index).concat(unpack(game.route), actions.slice(exit.index));
+      const result = trial(trace, candidate, anchor.index);
+      if (result && result[goal] > best[goal]) best = replay(candidate).game;
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof ReferenceError) throw error;
+    }
+  }
+  return best;
 }
 
 function refine(input, output) {
@@ -238,6 +476,8 @@ function refine(input, output) {
     const better = states.filter(game => game[goal] > baseline[goal]);
     let best = better.sort((left, right) => right[goal] - left[goal] || right.hp - left.hp)[0] || baseline;
     if (goal === 'hp') best = retime(load(best.exportH5Route())).game;
+    if (goal === 'atk' || goal === 'def') best = resupply(load(best.exportH5Route()), goal);
+    best = fundUpgrade(load(best.exportH5Route()), goal);
     write(goal, best, best[goal]);
   }
   const keys = spareKeys(load(read('yellow_keys'))).game;

@@ -1,12 +1,12 @@
 {
   "model_sha256": "fa04f8612a73b521c7f977a27cf219419340ee6483877a5f9ece96a627770bed",
   "refined": {
-    "hp": {"hp": 24977, "route_sha256": "65f91e575b2702984a73d05633b7526ed6dba603c3e9634caedda63872c392a0"},
-    "atk": {"atk": 437, "route_sha256": "e8d7d73af20d05fa185558e88f2767da809f75c10f00690c56aa50bc2f6fb67e"},
-    "def": {"def": 606, "route_sha256": "2bac3e49e9151772f6ab35b4b9a1d159a09403c72581b7b9e075e8c271247c04"},
-    "money": {"money": 8368, "route_sha256": "25aedc35a8cd64fcc79cc9d924801e6971bc571e02fc39d25a6db9fb404554f0"},
+    "hp": {"hp": 28151, "route_sha256": "46e3ea1416998434bd3cfac14312a8ce7e274fbf8dd303b737f59811eced1077"},
+    "atk": {"atk": 445, "route_sha256": "4f61f77dd6a7af51f03cd80ffdd240980597557fb286ad81c3b1dde005cea3c2"},
+    "def": {"def": 607, "route_sha256": "7177e3d2e57422ebcd3f7e67e6cbef4907292b45531ffb182f50232d3d5b1c9d"},
+    "money": {"money": 9104, "route_sha256": "948b1ab8e85bd9123f2bbb123be6521e0ed66801f50cbc8796d97eae51228357"},
     "yellow_keys": {"yellow_keys": 18, "route_sha256": "0dfb0fabe2a864d608cee5f090fc61d88d92f3b775ce3e920de19ff735fad502"},
-    "min_moves": {"moves": 7786, "monsters": 113, "slimes": 28, "route_sha256": "927eadd09a53380448d73045fbe55cdec8a0695b7219f9baca8a6c5fe833bf93"}
+    "min_moves": {"moves": 7631, "monsters": 114, "slimes": 28, "route_sha256": "9fb89705db09da985495d8e8f3598641b6f8c9c2c63072bfdc299f279f8a9102"}
   },
   "runs": {
     "hp": {

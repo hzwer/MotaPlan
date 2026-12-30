@@ -20,14 +20,17 @@ if (process.argv[2] === '--refined') {
   }
   console.log('Matched all six refined replays');
 }
-const documented = [...text.matchAll(/^\|[^|]+([↑↓])\s*\|[^|]*\d[^|]*\|\s*`(\w+)`\s*\|$/gm)];
 assert.equal(goals.length, 8);
-assert.deepEqual(documented.map(match => match[2]).sort(), [...goals].sort());
-for (const [line, direction, goal] of documented) {
-  assert.equal(direction, goal === 'min_moves' ? '↓' : '↑');
-  const run = verified.runs[routeGoals.includes(goal) ? 'min_moves' : goal];
-  const score = run[goal === 'min_moves' ? 'moves' : goal];
-  assert.equal(Number(line.split('|')[2].replace(/[*,]/g, '')), score, goal);
+for (const document of [text, read('README.en.md')]) {
+  const documented = [...document.matchAll(/^\|[^|]+([↑↓])\s*\|([^|]+)\|([^|]+)\|\s*`(\w+)`\s*\|$/gm)];
+  assert.deepEqual(documented.map(match => match[4]).sort(), [...goals].sort());
+  for (const [, direction, original, refined, goal] of documented) {
+    assert.equal(direction, goal === 'min_moves' ? '↓' : '↑');
+    const run = routeGoals.includes(goal) ? 'min_moves' : goal;
+    const field = goal === 'min_moves' ? 'moves' : goal;
+    assert.equal(Number(original.replace(/[*,]/g, '')), verified.runs[run][field], goal);
+    assert.equal(Number(refined.replace(/[*,]/g, '')), verified.refined[run][field], goal);
+  }
 }
 for (const command of Object.values(require('../package.json').scripts)) {
   const [, entry] = command.split(' ');

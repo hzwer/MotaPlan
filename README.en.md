@@ -10,31 +10,34 @@ All eight objectives share [one model](model/policy.json). Starting from a new g
 
 ## Results for all eight objectives
 
-All six runs ended the first time the hero reached the True Ending alive in Pure Mode with normal damage, with no inputs left over. The first five objectives each have a separate run. The last three scores come from the same run. [Scoring and verification](tools/reproduce.js#L16-L48) · [Final stats and replay checksums for all six runs](tests/verified.json)
+Both columns were verified in the original game. Each run reached the True Ending alive for the first time in Pure Mode with normal damage and no inputs left over. In each column, the first five scores come from separate runs and the last three from a single run. [Scoring and verification](tools/reproduce.js#L16-L48) · [Scores and replay checksums](tests/verified.json)
 
-| Objective | Original game replay | `--goal` |
-| :--- | ---: | :--- |
-| HP remaining ↑ | **23,883** | `hp` |
-| Attack ↑ | **437** | `atk` |
-| Defense ↑ | **587** | `def` |
-| Yellow keys remaining ↑ | **17** | `yellow_keys` |
-| Gold remaining ↑ | **8,209** | `money` |
-| Monsters left alive ↑ | **113** | `monsters` |
-| Slimes among those survivors ↑ | **28** | `slimes` |
-| Successful moves ↓ | **8,071** | `min_moves` |
+| Objective | Default policy | After offline refinement | `--goal` |
+| :--- | ---: | ---: | :--- |
+| HP remaining ↑ | 23,883 | **28,151** | `hp` |
+| Attack ↑ | 437 | **445** | `atk` |
+| Defense ↑ | 587 | **607** | `def` |
+| Yellow keys remaining ↑ | 17 | **18** | `yellow_keys` |
+| Gold remaining ↑ | 8,209 | **9,104** | `money` |
+| Monsters left alive ↑ | 113 | **114** | `monsters` |
+| Slimes among those survivors ↑ | 28 | **28** | `slimes` |
+| Successful moves ↓ | 8,071 | **7,631** | `min_moves` |
 
 **GPT also generated the six winning demonstrations used to train the decision tree.** During development, GPT wrote a solver, refined its algorithms after each trial, and searched for and optimized routes for different objectives. The trainer extracted decision rules from those six plans. During play, the agent neither calls GPT nor reads those plans.
 
 These scores show what the agent can reproduce on the same map. They don't establish performance on unfamiliar maps or prove global optimality.
 
-### How much can shopping alone change?
+### Reproduce the refined scores
 
-Keeping all 11,346 steps of the `hp` route fixed, the [shop optimizer](tools/shops.js) uses dynamic programming to compare buying HP, attack, defense, or nothing at each visit. Three separate replays in the original game beat the corresponding scores above: **24,757 HP (+874), 606 defense (+19), and 8,368 gold (+159)**. This offline step leaves the default policy unchanged.
+The [route optimizer](tools/refine.js) revises purchases, pickup timing, combat order, and travel between floors after the game is won. It leaves the default policy unchanged. The [shop optimizer](tools/shops.js) still works on its own.
 
-After generating the `health` route in the example below, run the following command with a new output directory. It writes one `.h5route` file per objective.
+With Node.js 22+, Playwright, and Chromium installed, set `MOTA_GAME` to the `game-delivery` directory for game51 Ver 3.0. Use two new directories to generate the six runs, refine them, and check the replay hashes:
 
 ```bash
-node tools/shops.js runs/health/route.h5route.json runs/shops
+export MOTA_OUTPUT="$PWD/runs"
+npm run reproduce -- base
+node tools/refine.js runs/base runs/refined
+npm run check -- --refined runs/refined
 ```
 
 ## Record a winning route as an MP4
