@@ -1,7 +1,7 @@
 {
   "model_sha256": "fa04f8612a73b521c7f977a27cf219419340ee6483877a5f9ece96a627770bed",
   "refined": {
-    "hp": {"hp": 28151, "route_sha256": "46e3ea1416998434bd3cfac14312a8ce7e274fbf8dd303b737f59811eced1077"},
+    "hp": {"hp": 30313, "atk": 384, "def": 566, "money": 804, "moves": 11622, "remaining": 0, "errors": ["error is not a function"], "route_sha256": "c2941198f8fb68192acc90e8c6b3851cb17e39a689d1bf530e254c36bec305bf"},
     "atk": {"atk": 445, "route_sha256": "4f61f77dd6a7af51f03cd80ffdd240980597557fb286ad81c3b1dde005cea3c2"},
     "def": {"def": 607, "route_sha256": "7177e3d2e57422ebcd3f7e67e6cbef4907292b45531ffb182f50232d3d5b1c9d"},
     "money": {"money": 9104, "route_sha256": "948b1ab8e85bd9123f2bbb123be6521e0ed66801f50cbc8796d97eae51228357"},

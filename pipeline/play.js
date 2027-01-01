@@ -1,14 +1,16 @@
 'use strict';
 const path = require('node:path');
-const {GameAdapter, snapshot} = require('../strategy/game');
+const {GameAdapter, snapshot, actionEffects} = require('../strategy/game');
 const {routeGoals} = require('../strategy/objectives');
 const {shorten} = require('../strategy/navigation');
 const {decide} = require('../strategy/decide');
+const {opportunities, opportunityDelta} = require('../strategy/candidates');
 const {save} = require('./artifacts');
 const tree = require('../model/policy.json');
 
 function generate(policy, game, goal, folder, plan, decisions) {
   const stats = {free: 0, forced: 0, ranked: 0, tools: 0};
+  let observed = process.env.MOTA_TRACE_SPACE === '1' ? opportunities(policy, game) : null;
   while (!game.flags.won && plan.length < 2000) {
     const decision = decide(policy, game, goal, tree, plan.at(-1));
     const before = game.clone(false);
@@ -19,14 +21,14 @@ function generate(policy, game, goal, folder, plan, decisions) {
     else if (decision.rule === 'only-option') stats.forced++;
     else stats.ranked++;
     if (decision.toolDecision) stats.tools++;
-    const changes = {};
-    for (const field of ['hp', 'atk', 'def', 'money']) {
-      if (game[field] !== before[field]) changes[field] = game[field] - before[field];
+    const next = observed && opportunities(policy, game);
+    const effects = actionEffects(before, game, observed && {before: observed.access, after: next.access});
+    const entry = {...decision, changes: {...effects.stats, ...effects.items}};
+    if (observed) {
+      entry.space = {...effects.space, targets: opportunityDelta(observed.targets, next.targets)};
+      observed = next;
     }
-    for (const [item, value] of Object.entries(game.items)) {
-      if (value !== before.items[item]) changes[item] = value - (before.items[item] || 0);
-    }
-    decisions.push({...decision, changes});
+    decisions.push(entry);
     if (plan.length % 50 === 0) save(path.join(folder, 'PROGRESS.json'), {goal, steps: plan.length, state:snapshot(game)});
   }
   if (!game.flags.TE || !game.flags.won || game.hp <= 0) throw Error('No living true ending');

@@ -2,11 +2,13 @@
 
 [简体中文](README.md) · English
 
-Dev diary: [How Astra built the Magic Tower AI I couldn’t write ten years ago](ARTICLE.en.md)
+**One decision tree, eight objectives.** Starting from a fresh game of 50-floor Magic Tower, MotaPlan reaches the True Ending with **23,883 HP** left. Refining the winning route offline raises that to **30,313 HP**.
 
-MotaPlan is an agent for the 50-floor version of Magic Tower. It splits the game into two problems: **the policy decides what to interact with next, and the navigator decides how to get there.** The policy uses a shared decision tree to filter actions, while the navigator searches the map for a feasible path.
+[Dev diary: The AI I couldn’t write ten years ago](ARTICLE.en.md) · [Core algorithm](#core-algorithm) · [Reproduce the scores](#reproduce-the-refined-scores)
 
-All eight objectives share [one model](model/policy.json). Starting from a new game, the agent repeatedly generates candidates from the current state, ranks them by estimated cost, and executes the first action the tree accepts. It observes the map again after each interaction without reading previous plans, saved games, or replays.
+![Policy milestones: 2 HP on floor 11, then a first win with 8,095 HP, then a win with 23,883 HP.](climb.svg)
+
+Spend a key on a door or backtrack for a gem? The [decision tree](model/policy.json) picks the next interaction, the navigator finds a path, and the agent observes the map again after each interaction. **During play it uses no LLM, previous plan, save file or replay.**
 
 ## Results for all eight objectives
 
@@ -14,7 +16,7 @@ Both columns were verified in the original game. Each run reached the True Endin
 
 | Objective | Default policy | After offline refinement | `--goal` |
 | :--- | ---: | ---: | :--- |
-| HP remaining ↑ | 23,883 | **28,151** | `hp` |
+| HP remaining ↑ | 23,883 | **30,313** | `hp` |
 | Attack ↑ | 437 | **445** | `atk` |
 | Defense ↑ | 587 | **607** | `def` |
 | Yellow keys remaining ↑ | 17 | **18** | `yellow_keys` |
@@ -26,6 +28,28 @@ Both columns were verified in the original game. Each run reached the True Endin
 **GPT also generated the six winning demonstrations used to train the decision tree.** During development, GPT wrote a solver, refined its algorithms after each trial, and searched for and optimized routes for different objectives. The trainer extracted decision rules from those six plans. During play, the agent neither calls GPT nor reads those plans.
 
 These scores show what the agent can reproduce on the same map. They don't establish performance on unfamiliar maps or prove global optimality.
+
+### Why is a potion worth 600 more HP if you wait?
+
+The original route fights the Dark Knights on floors 42 and 48 before buying defense on floor 46. The [early shopping optimizer](tools/advance-shop.js) clears a path to the shop first and moves the same **+20 defense** purchase ahead of both fights. Damage falls from 330 to 110 and from 240 to 80. Final attack, defense, gold and purchase count stay the same.
+
+Next, the agent gets the teleport item on floor 39 early, picks up the shield on floor 38 and teleports out. That gives it 40 more defense for the battle on floor 40. These two changes take the simulator from 28,151 to 28,531 and then 28,809 HP.
+
+On floor 42, fetching the keys means crossing a trap twice. Each crossing halves current HP, so only 200 of an 800 HP potion would survive both crossings. The previous optimizer saved one 800 HP potion and two 200 HP potions for the return trip, finishing with 29,709 HP. The hero left floor 42 with just 11 HP and couldn't postpone another potion.
+
+### How did taking two hits push the score past 30,000?
+
+When the hero steps onto a damaging tile, the optimizer tries fighting an adjacent wizard scheduled for later, then stepping back. On floor 42, each fight costs 192 HP, but killing both wizards removes two 100 HP hits on the way out. Now surviving the trap is enough to get out alive.
+
+Starting again from the 28,151 HP replay lets the hero save two 800 HP potions and one 200 HP potion for later. The hero enters the trap with 60 HP, drops to 30 and leaves with 15. That's 4 more HP on exit plus 600 more HP saved for later. The original game confirmed **30,313 HP**, a gain of **604 HP** for six extra moves, with unchanged attack, defense and gold.
+
+### How does this work on another route?
+
+The [timing optimizer](tools/timing.js) splits a replay at floor changes and tracks inventory, stats, HP and gold. It uses observed purchases and cleared obstacles to try shopping earlier, then ranks visits by attack and defense gained. If getting equipment takes a tool behind a locked door, the [dependency graph](tools/dependencies.js) traces those resources back to their sources. If the hero already has a spare key, the optimizer also tries leaving the key pickup in place.
+
+It also raises HP on a cloned state to see whether tile damage increases. If so, it tries postponing self-contained healing detours until just before leaving that floor. Each pass considers up to 10 stat-boosting visits and up to 10 healing detours per visit with HP-dependent damage. Only routes that survive the True Ending with more HP on a full simulator replay qualify.
+
+Run `node tools/timing.js input.h5route output.h5route 3` for up to three passes on another winning replay of the same game. Each accepted change refreshes the trace. A pass without improvement stops the search. The default limit is five passes. Verify new output in the original game separately.
 
 ### Reproduce the refined scores
 
@@ -40,7 +64,15 @@ node tools/refine.js runs/base runs/refined
 npm run check -- --refined runs/refined
 ```
 
-## Record a winning route as an MP4
+The optimizer saves the 28,151 HP route as `hp-before.h5route`. To check the optimization passes from that point and replay the final route in the original game:
+
+```bash
+node tests/advance-shop.js runs/refined/hp-before.h5route
+npm run verify -- --route runs/refined/hp.h5route --metric hp
+```
+
+<details>
+<summary>Optional: generate a single route, replay it in the original game and record an MP4</summary>
 
 `route.h5route.json` contains game inputs, not video. The easiest way to make a video is to let the original game play back the route and record the browser window with [OBS Studio](https://obsproject.com/).
 
@@ -59,13 +91,28 @@ Already have a route? Run only the last command, replacing the source path with 
 
 **3. Export an MP4.** If OBS saves an `.mkv` file, choose **File → Remux Recordings**, select your recording, and convert it to `.mp4`. Remuxing doesn't re-encode the video, so there's no loss of image quality.
 
+</details>
+
 ## Core algorithm
 
 ![From objective selection to replay verification in the original game](planner.svg)
 
 The controller chooses one interaction per turn: fighting a monster, opening a door, buying an upgrade, or using a tool. This can involve walking many tiles, changing floors, and navigating menus. The navigator handles movement so the policy doesn't have to reconsider its target at every tile along a corridor.
 
-The [main loop](pipeline/play.js#L10-L37) and [action selector](strategy/decide.js#L19-L41) work roughly as follows:
+Optional: after setting `MOTA_GAME`, use a fresh run ID to trace spatial changes. Each `space` entry in `DECISIONS.json` lists map and foreground edits (`tiles`) separately from gains and losses in safe reachability (`opened`, `closed`). Reachability is relative to the hero's position, not a permanent property of the map. Tracing is off by default and does not affect action selection.
+
+```bash
+MOTA_OUTPUT="$PWD/runs" MOTA_TRACE_SPACE=1 npm run solve -- spatial --goal hp
+npm run explain -- runs/spatial/DECISIONS.json 1
+```
+
+`space.targets.added` and `removed` record targets entering and leaving the candidate set. Different shop options or approaches to the same target count once. In the opening, picking up a yellow key makes the yellow door a candidate. Opening it adds 25 safe tiles but only one new target: a green slime. These candidates have not passed through the decision tree and are not guaranteed to be executable.
+
+**Would the target still be available if we skipped a step?** Run `node tools/causes.js runs/spatial/DECISIONS.json 32` to analyze the first 32 decisions. Older logs without spatial tracing also work. The tool replays from a fresh game and prints a JSON graph with one-based steps. For each selected target it tests only the latest action in the preceding 16 steps that introduced the target.
+
+After skipping that action and replaying the intervening decisions in order, `missing-candidate` means the target disappeared and `still-candidate` means it remains a candidate. If an intermediate step fails first, the edge is `inconclusive` with a `blockedAt` step. This tests a fixed sequence, not necessity across all routes or the feasibility of a particular menu choice or tool placement.
+
+The [main loop](pipeline/play.js#L11-L40) and [action selector](strategy/decide.js#L19-L41) work roughly as follows:
 
 ```text
 select(context, candidates):
@@ -161,7 +208,7 @@ The hero must still navigate to the chosen tile and use the tool. If no position
 
 The [executor](strategy/game.js#L93-L109) translates an interaction into game inputs. For a door, enemy, or trader, it walks to the chosen adjacent tile, approaches from the specified direction, and supplies any menu choices. The game's pathfinder handles ordinary movement and avoids damaging tiles.
 
-After each interaction, the [main loop](pipeline/play.js#L10-L37) checks survival, the ending, and critical story conditions such as the seal. It records actual resource changes and uses the resulting state for the next decision. The run stops if the hero hasn't reached the True Ending alive after 2,000 interactions.
+After each interaction, the [main loop](pipeline/play.js#L11-L40) checks survival, the ending, and critical story conditions such as the seal. It records actual resource changes and uses the resulting state for the next decision. The run stops if the hero hasn't reached the True Ending alive after 2,000 interactions.
 
 ### 7. Shorten the route without changing the interactions
 

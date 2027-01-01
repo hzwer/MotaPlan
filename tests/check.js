@@ -5,8 +5,74 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {goals, routeGoals} = require('../strategy/objectives');
 const {pickupFor} = require('../strategy/pickup');
+const {opportunities, opportunityDelta} = require('../strategy/candidates');
+const {statDelta, inventoryDelta, actionEffects} = require('../strategy/game');
+const {explainRule} = require('../tools/explain');
 const verified = require('./verified.json');
 require('./policy');
+require('./dependencies');
+require('./causes');
+
+const hero = {hp: 100, atk: 10, def: 8, money: 40, x: 1};
+assert.deepEqual(statDelta(hero, {...hero, hp: 85, atk: 12, money: 0, x: 2}),
+  {hp: -15, atk: 2, money: -40});
+assert.deepEqual(statDelta(hero, {...hero, def: 12, hp: 180}), {hp: 80, def: 4});
+assert.deepEqual(statDelta(hero, hero), {});
+
+const startState = {...hero, items: {key: 1}};
+assert.deepEqual(actionEffects(startState, {...hero, atk: 13, def: 6, items: {}}), {
+  stats: {atk: 3, def: -2}, items: {key: -1}, statGain: 3, boost: false
+});
+assert.deepEqual(actionEffects(startState, {...startState, atk: 11, def: 10}), {
+  stats: {atk: 1, def: 2}, items: {}, statGain: 3, boost: true
+});
+
+const shared = [[0, 0]];
+const beforeMap = {...startState, maps: {hall: [[0, 9], [0, 0]], loft: shared}};
+const afterMap = {...startState, maps: {hall: [[0, 0], [0, 0]], loft: shared}, fgmaps: {loft: [[0, 4]]}};
+const access = {
+  before: {reachable: {hall: Uint8Array.of(1, 0, 1, 0)}},
+  after: {reachable: {hall: Uint8Array.of(1, 1, 0, 0), loft: Uint8Array.of(1, 0)}}
+};
+const {space} = actionEffects(beforeMap, afterMap, access);
+assert.deepEqual(space, {
+  tiles: [
+    {layer: 'maps', floor: 'hall', x: 1, y: 0, from: 9, to: 0},
+    {layer: 'fgmaps', floor: 'loft', x: 1, y: 0, from: 0, to: 4}
+  ],
+  opened: [{floor: 'hall', x: 1, y: 0}, {floor: 'loft', x: 0, y: 0}],
+  closed: [{floor: 'hall', x: 0, y: 1}]
+});
+const reverse = actionEffects(afterMap, beforeMap, {before: access.after, after: access.before});
+assert.deepEqual(reverse.space.closed, space.opened);
+assert.deepEqual(actionEffects(beforeMap, beforeMap, {before: access.before, after: access.before}).space,
+  {tiles: [], opened: [], closed: []});
+assert.match(explainRule([{action: {category: 'door'}, rule: 'only-option', changes: {}, space}], 1),
+  /新增 2 格，失去 1 格/);
+
+const frontier = [
+  {fid: 'hall', x: 1, y: 2, info: {id: 'yellowDoor'}},
+  {fid: 'hall', x: 2, y: 2}
+];
+const adapter = {shops: {'hall:2,2': 1}, access: () => ({frontier, reachable: {}})};
+const empty = {items: {}, money: 0, flags: {times1: 0}};
+const funded = {...empty, items: {yellowKey: 1}, money: 20};
+const initial = opportunities(adapter, empty).targets;
+const unlocked = opportunities(adapter, funded).targets;
+const targets = opportunityDelta(initial, unlocked);
+assert.deepEqual(targets, {added: [
+  {category: 'door', floor: 'hall', x: 1, y: 2, id: 'yellowDoor'},
+  {category: 'shop', floor: 'hall', x: 2, y: 2}
+], removed: []});
+assert.deepEqual(opportunityDelta(unlocked, initial).removed, targets.added);
+assert.deepEqual(opportunityDelta(unlocked, opportunities(adapter, funded).targets), {added: [], removed: []});
+assert.match(explainRule([{action: {category: 'collect'}, rule: 'only-option', changes: {}, space: {...space, targets}}], 1),
+  /新增候选（2）：黄门 hall \(1,2\)、商店 hall \(2,2\)/);
+
+assert.deepEqual(inventoryDelta(
+  {key: 2, rope: 1, lamp: 1, token: 1},
+  {key: 1, lamp: 1, token: 0, gem: 2}
+), {key: -1, rope: -1, token: -1, gem: 2});
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -48,6 +114,10 @@ for (const directory of ['pipeline', 'strategy', 'tools']) {
 let links = 0;
 for (const [, link] of text.matchAll(/\]\(([^)]+)\)/g)) {
   if (link.startsWith('https://')) continue;
+  if (link.startsWith('#')) {
+    assert.ok(text.split('\n').some(line => /^#+ /.test(line) && line.replace(/^#+ /, '') === link.slice(1)), link);
+    continue;
+  }
   const [file, anchor] = link.split('#');
   const lines = read(file).trimEnd().split('\n');
   if (!anchor) continue;

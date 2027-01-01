@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {optimize} = require('./shops');
+const {actionEffects} = require('../strategy/game');
 const {slimeIds} = require('../strategy/objectives');
 const root = path.resolve(process.env.MOTA_GAME || 'game-delivery');
 const {MotaGame, DIRS, FLOORS_BASE, MAPS} = require(path.join(root, 'engine.js'));
@@ -22,32 +23,52 @@ function unpack(tokens) {
 
 function advance(game, {token, choices}, index, events) {
   const dir = directions.get(token), floor = game.floorId;
+  const hp = game.hp;
+  let event;
   const col = game.x + (dir?.dx || 0), row = game.y + (dir?.dy || 0);
   if (events && (!dir || game.getBlockNum(col, row) || game.eventsActive[floor].has(`${col},${row}`) ||
       game.getTileCheckDamage(col, row) || game.fgmaps[floor]?.[row]?.[col] === 103)) {
     const block = game.getBlockInfo(col, row);
-    events.push({index, floor, col, row, x: game.x, y: game.y, token, id: block?.id, cls: block?.cls,
-      atk: game.atk, def: game.def, money: game.money, water: game.items.superPotion, moves: game.moves, sealed: game.flags.TE});
+    event = {index, floor, col, row, x: game.x, y: game.y, token, id: block?.id, cls: block?.cls,
+      stock: {...game.items}, purchases: game.flags.times1,
+      atk: game.atk, def: game.def, money: game.money, water: game.items.superPotion, moves: game.moves, sealed: game.flags.TE};
+    events.push(event);
   }
   if (dir) {
     if (!game.isNoPass(col, row)) game.moves++;
     const queue = [...choices];
-    const keys = game.items.yellowKey, money = game.money, hp = game.hp;
+    if (event && game.getTileCheckDamage(col, row) > 0) {
+      const probe = game.clone(false);
+      probe.hp += 100;
+      event.healthScaled = probe.getTileCheckDamage(col, row) > game.getTileCheckDamage(col, row);
+    }
     game.step(token, queue);
-    if (events && events.at(-1)?.index === index) {
-      const event = events.at(-1);
-      event.loss = hp - game.hp;
-      event.cost = money - game.money;
-      event.boost = game.atk > event.atk && game.def > event.def;
-      if (event.cost < 0 && keys > game.items.yellowKey && keys - game.items.yellowKey === choices.length - 1) {
-        event.keysSold = keys - game.items.yellowKey;
-      }
+    const previous = events?.at(-1);
+    if (!event && previous?.loss < 0 && !previous.returnIndex &&
+        game.floorId === previous.floor && game.x === previous.x && game.y === previous.y) {
+      previous.returnIndex = index + 1;
     }
     if (queue.length && !(game.flags.won && queue.length === 1 && queue[0] === 0)) throw Error('Unused menu choice');
   } else if (token.startsWith('fly:')) {
     if (!game._isNearStair() || floor === token.slice(4)) throw Error('Invalid flight');
     game.flyTo(token.slice(4));
   } else game.useItem(token.slice(5));
+  if (event) {
+    const {stats, items, boost, statGain} = actionEffects({...event, hp, items: event.stock}, game);
+    if (dir) {
+      event.loss = stats.hp ? -stats.hp : 0;
+      event.cleared = !!event.id && !game.getBlockNum(col, row, floor);
+      event.purchase = game.flags.times1 > event.purchases;
+      event.cost = stats.money ? -stats.money : 0;
+      event.boost = boost;
+      if (event.cost < 0 && items.yellowKey < 0 && -items.yellowKey === choices.length - 1) {
+        event.keysSold = -items.yellowKey;
+      }
+    }
+    if (game.floorId !== floor) event.destination = game.floorId;
+    event.statGain = statGain;
+    event.delta = items;
+  }
 }
 
 function resume(trace, index) {
@@ -83,6 +104,20 @@ function trial(trace, actions, start) {
     if (error instanceof TypeError || error instanceof ReferenceError) throw error;
     return null;
   }
+}
+
+function improve(trace, best, start, propose) {
+  let actions;
+  try {
+    actions = propose();
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof ReferenceError) throw error;
+    return best;
+  }
+  const result = trial(trace, actions, start);
+  if (!result || result.hp <= best.game.hp) return best;
+  const checked = replay(actions);
+  return checked.game.hp > best.game.hp ? checked : best;
 }
 
 function retime(trace) {
@@ -478,6 +513,11 @@ function refine(input, output) {
     if (goal === 'hp') best = retime(load(best.exportH5Route())).game;
     if (goal === 'atk' || goal === 'def') best = resupply(load(best.exportH5Route()), goal);
     best = fundUpgrade(load(best.exportH5Route()), goal);
+    if (goal === 'hp') {
+      const {optimizeTiming} = require('./timing');
+      write('hp-before', best, best.hp);
+      best = optimizeTiming(load(best.exportH5Route())).game;
+    }
     write(goal, best, best[goal]);
   }
   const keys = spareKeys(load(read('yellow_keys'))).game;
@@ -486,6 +526,10 @@ function refine(input, output) {
   write('min_moves', route, route.moves);
 }
 
-const [input, output] = process.argv.slice(2);
-if (!input || !output) throw Error('Usage: node tools/refine.js <reproduce-folder> <new-folder>');
-refine(input, output);
+module.exports = {unpack, advance, replay, resume, improve};
+
+if (require.main === module) {
+  const [input, output] = process.argv.slice(2);
+  if (!input || !output) throw Error('Usage: node tools/refine.js <reproduce-folder> <new-folder>');
+  refine(input, output);
+}

@@ -12,7 +12,7 @@ const meaning = {
   loss: '预计战损', reward: '基础金币', above: '目标在上层', hasWater: '持有圣水',
   visibleDoors: '可接触的门数', visibleGems: '可接触的宝石数', visibleKeys: '可接触的钥匙数',
   visiblePotions: '可接触的药水数', fight: '战斗', door: '开门', collect: '拾取', potion: '药水',
-  event: '事件', hazard: '危险地形', tool: '道具', stair: '楼梯', water: '使用圣水',
+  event: '事件', hazard: '危险地形', tool: '道具', stair: '楼梯', water: '使用圣水', shop: '商店',
   near: '相邻', outer: '距离两格', reachable: '安全可达格', space: '空地', enemy: '敌人',
   loot: '物品', key: '钥匙', breakable: '可破墙', lava: '岩浆', other: '其他障碍',
   up: '上', down: '下', left: '左', right: '右'
@@ -67,6 +67,17 @@ function explainRule(decisions, step) {
   }
   const changes = Object.entries(entry.changes).map(([field, delta]) => `${fieldName(field)}${delta > 0 ? '+' : ''}${delta}`);
   lines.push('实际资源变化：' + (changes.join('，') || '无'));
+  if (entry.space) {
+    const {tiles, opened, closed, targets} = entry.space;
+    lines.push(`地图图层变化：${tiles.length} 处。安全可达范围：新增 ${opened.length} 格，失去 ${closed.length} 格。`);
+    if (targets) {
+      for (const [label, points] of [['新增候选', targets.added], ['移出候选', targets.removed]]) {
+        if (!points.length) continue;
+        const preview = points.slice(0, 5).map(actionName).join('、');
+        lines.push(`${label}（${points.length}）：${preview}${points.length > 5 ? '…' : ''}`);
+      }
+    }
+  }
   if (entry.navigation) lines.push(`导航：改从${meaning[entry.navigation.dir]}向进入，少走 ${entry.navigation.saved} 步。`);
   return lines.join('\n');
 }

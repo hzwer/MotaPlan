@@ -109,4 +109,60 @@ class GameAdapter {
   }
 }
 
-module.exports = {GameAdapter, snapshot, stateKey};
+function numericDelta(before, after, fields) {
+  const changes = {};
+  for (const key of fields) {
+    const change = (after[key] ?? 0) - (before[key] ?? 0);
+    if (change) changes[key] = change;
+  }
+  return changes;
+}
+
+function statDelta(before, after) {
+  return numericDelta(before, after, ['hp', 'atk', 'def', 'money']);
+}
+
+function inventoryDelta(before, after) {
+  return numericDelta(before, after, new Set([...Object.keys(before), ...Object.keys(after)]));
+}
+
+function spatialEffects(before, after, access) {
+  const tiles = [], opened = [], closed = [];
+  for (const layer of ['maps', 'fgmaps']) {
+    const oldMaps = before[layer] || {}, newMaps = after[layer] || {};
+    for (const floor of new Set([...Object.keys(oldMaps), ...Object.keys(newMaps)])) {
+      const oldGrid = oldMaps[floor] || [], newGrid = newMaps[floor] || [];
+      if (oldGrid === newGrid) continue;
+      for (let row = 0; row < Math.max(oldGrid.length, newGrid.length); row++) {
+        const oldRow = oldGrid[row] || [], newRow = newGrid[row] || [];
+        if (oldRow === newRow) continue;
+        for (let col = 0; col < Math.max(oldRow.length, newRow.length); col++) {
+          const from = oldRow[col] ?? 0, to = newRow[col] ?? 0;
+          if (from !== to) tiles.push({layer, floor, x: col, y: row, from, to});
+        }
+      }
+    }
+  }
+  const previous = access.before.reachable, current = access.after.reachable;
+  for (const floor of new Set([...Object.keys(previous), ...Object.keys(current)])) {
+    const oldMask = previous[floor] || [], newMask = current[floor] || [];
+    const width = (after.maps[floor] || before.maps[floor])[0].length;
+    for (let index = 0; index < Math.max(oldMask.length, newMask.length); index++) {
+      if (!!oldMask[index] === !!newMask[index]) continue;
+      const changed = newMask[index] ? opened : closed;
+      changed.push({floor, x: index % width, y: Math.floor(index / width)});
+    }
+  }
+  return {tiles, opened, closed};
+}
+
+function actionEffects(before, after, access) {
+  const stats = statDelta(before, after);
+  const items = inventoryDelta(before.items, after.items);
+  const {atk = 0, def = 0} = stats;
+  const effects = {stats, items, statGain: Math.max(0, atk) + Math.max(0, def), boost: atk > 0 && def > 0};
+  if (access) effects.space = spatialEffects(before, after, access);
+  return effects;
+}
+
+module.exports = {GameAdapter, snapshot, stateKey, statDelta, inventoryDelta, actionEffects};

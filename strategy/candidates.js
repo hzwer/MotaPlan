@@ -78,4 +78,31 @@ function placements(policy, game, access, item) {
   return sites;
 }
 
-module.exports = {available, placements};
+function targetFor({kind, category, floor, x, y, id, item}) {
+  const target = {category: kind === 'shop' ? kind : category};
+  if (floor !== undefined && kind !== 'tool') Object.assign(target, {floor, x, y});
+  if (id) target.id = id;
+  if (item) target.item = item;
+  return target;
+}
+
+function opportunities(policy, game) {
+  const {access, actions} = game.flags.won ? {access: policy.access(game), actions: []} : available(policy, game);
+  const targets = new Map();
+  for (const action of actions) {
+    const target = targetFor(action);
+    targets.set(JSON.stringify(target), target);
+  }
+  return {access, targets};
+}
+
+function opportunityDelta(before, after) {
+  const difference = (left, right) => {
+    const result = [];
+    for (const [key, target] of left) if (!right.has(key)) result.push(target);
+    return result;
+  };
+  return {added: difference(after, before), removed: difference(before, after)};
+}
+
+module.exports = {available, placements, opportunities, opportunityDelta, targetFor};
