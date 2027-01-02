@@ -93,10 +93,12 @@ function describe(policy, game, access, frame, action) {
     const radius = Math.abs(dx) + Math.abs(dy);
     if (!radius || radius > 2) continue;
     const col = x + dx, row = y + dy;
-    if (col < 1 || col > 11 || row < 1 || row > 11) continue;
+    const bounds = access.bounds;
+    if (bounds ? col < 0 || col >= bounds.width || row < 0 || row >= bounds.height
+      : col < 1 || col > 11 || row < 1 || row > 11) continue;
     const block = game.getBlockInfo(col, row, floor);
     const name = block?.id || '';
-    const kind = mask[row * 13 + col] ? 'reachable' : !block ? 'space' : block.cls === 'enemys' ? 'enemy'
+    const kind = mask[row * (bounds?.width ?? 13) + col] ? 'reachable' : !block ? 'space' : block.cls === 'enemys' ? 'enemy'
       : /Door$/.test(name) ? 'door' : /Key$/.test(name) ? 'key' : /Potion/.test(name) ? 'potion'
       : block.cls === 'items' ? 'loot' : block.canBreak ? 'breakable' : name === 'lava' ? 'lava' : 'other';
     const tag = (radius === 1 ? 'near.' : 'outer.') + kind;

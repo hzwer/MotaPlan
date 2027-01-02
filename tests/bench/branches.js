@@ -1,0 +1,61 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {choices, progress, position, frontierCut} = require('../../bench/strategy/branches');
+const {roster, tower} = require('../../bench/strategy/towers');
+const {cases} = require('../../bench/runtime/native-branch');
+const {resumeSchedule, candidates: branchChoices} = require('../../bench/night');
+const {compare} = require('../../bench/batch');
+
+const view = {floorId: 'start', hp: 100, atk: 4, def: 5, money: 0, items: {}, targets: []};
+const floors = ['start'];
+const initial = progress(view, floors, view, 0);
+assert.ok(progress({...view, atk: 5}, floors, view, 1) > initial);
+assert.ok(progress({...view, hp: 50}, floors, view, 1) < initial);
+assert.ok(progress({...view, hp: 1}, [...floors, 'next'], view, 3) > initial);
+assert.notEqual(position(view), position({...view, items: {blueKey: 1}}));
+const target = (category, id) => ({category, id, path: ['up']});
+const gem = target('collect', 'blueGem');
+const prior = {floors: ['start', 'next'], route: ['choices:1', 'right', 'up', 'left', 'random:4', 'item:bomb', 'up'],
+  actions: [{category: 'collect'}, target('stair', 'upFloor'), {...target('fight', 'guard'), path: ['left']},
+    {category: 'tool', path: []}, gem]};
+assert.deepEqual(frontierCut(prior, 1), {offset: 3, depth: 2});
+assert.equal(frontierCut({...prior, route: [...prior.route, 'down']}, 1), null);
+assert.equal(frontierCut({...prior, actions: prior.actions.slice(0, 2)}, 1), null);
+assert.equal(frontierCut({...prior, actions: [...prior.actions, {}]}, 1), null);
+const stair = {...target('stair', 'upFloor'), floorId: 'next'};
+assert.equal(frontierCut({...prior, floors: ['start', 'next', 'last'],
+  actions: [prior.actions[1], {...prior.actions[1], floorId: 'start'}, stair]}, 1), null);
+const fight = {...target('fight', 'enemy'), loss: 70};
+const options = {...view, targets: [fight, gem, target('stair', 'upFloor'), target('door', 'yellowDoor')]};
+const candidates = choices(options, fight, 0, [{path: ['left'], dir: 'up'}], () => 0, tower('51'));
+assert.equal(candidates[0].action, gem);
+assert.ok(candidates.some(entry => entry.action.site));
+assert.equal(new Set(candidates).size, candidates.length);
+const trial = {baseline: {maps: 2}, verified: true};
+assert.equal(compare(trial, null), 'unverified');
+assert.equal(compare(trial, {floors: ['A', 'B']}), 'higher-score');
+assert.equal(compare(trial, {floors: ['A', 'B', 'C']}), 'more-maps');
+assert.equal(compare({...trial, verified: false}, {floors: ['A', 'B']}), 'unchanged');
+const trapped = {...view, width: 2, height: 1, x: 0, y: 0, flags: {}, level: 1, map: {},
+  items: {bomb: 1}, damage: {}, mask: [1, 0], blocks: {'1,0': {id: 'guard', cls: 'enemys'}}};
+const bombs = branchChoices(trapped, null, tower('EasyTower'), 0, () => 0);
+assert.equal(bombs.length, 1);
+assert.equal(bombs[0].action.id, 'bomb');
+assert.equal(bombs[0].action.site.dir, 'right');
+const shop = {...target('event', 'moneyShop'), x: 1, y: 3, kind: 'interact'};
+const alternative = choices({...view, targets: [gem, shop]}, gem, 0, [], () => 0, tower('24'));
+const purchases = alternative.filter(entry => entry.action.id === shop.id);
+assert.ok(purchases.length > 0);
+assert.ok(purchases.every(({action}) => action.kind === 'shop' && action.choices[1] === 3));
+const preferred = purchases[0].action;
+const direct = choices({...view, targets: [shop]}, preferred, 0, [], () => 0, tower('24'));
+assert.deepEqual(direct.map(entry => entry.action), [preferred]);
+assert.ok(roster().filter(name => name !== '51').every(name => cases[name]));
+const names = ['EasyTower', 'leitai'];
+const morning = '2027-01-02T08:00:00+08:00', noon = '2027-01-02T12:00:00+08:00';
+const previous = {...resumeSchedule(null, names, morning, 360000), index: 9, failures: {leitai: 1}};
+assert.deepEqual(resumeSchedule(previous, names, noon, 360000), {...previous, end: noon});
+assert.throws(() => resumeSchedule(previous, names, morning, 50000));
+assert.throws(() => resumeSchedule(previous, [...names].reverse(), noon, 360000));
+assert.throws(() => resumeSchedule({...previous, end: noon}, names, morning, 360000));
+console.log('Checked search ranking, tool alternatives and state signatures');

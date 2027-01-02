@@ -12,6 +12,7 @@ const verified = require('./verified.json');
 require('./policy');
 require('./dependencies');
 require('./causes');
+require('./bench/towers');
 
 const hero = {hp: 100, atk: 10, def: 8, money: 40, x: 1};
 assert.deepEqual(statDelta(hero, {...hero, hp: 85, atk: 12, money: 0, x: 2}),
@@ -102,7 +103,7 @@ for (const command of Object.values(require('../package.json').scripts)) {
   const [, entry] = command.split(' ');
   assert.ok(fs.statSync(path.join(root, entry)).isFile(), entry);
 }
-for (const directory of ['pipeline', 'strategy', 'tools']) {
+for (const directory of ['pipeline', 'strategy', 'tools', 'bench', 'bench/runtime', 'bench/strategy']) {
   for (const file of fs.readdirSync(path.join(root, directory)).filter(name => name.endsWith('.js'))) {
     const code = read(path.join(directory, file));
     for (const [, dependency] of code.matchAll(/require\(['"](\.[^'"]+)['"]\)/g)) {
@@ -111,22 +112,7 @@ for (const directory of ['pipeline', 'strategy', 'tools']) {
     }
   }
 }
-let links = 0;
-for (const [, link] of text.matchAll(/\]\(([^)]+)\)/g)) {
-  if (link.startsWith('https://')) continue;
-  if (link.startsWith('#')) {
-    assert.ok(text.split('\n').some(line => /^#+ /.test(line) && line.replace(/^#+ /, '') === link.slice(1)), link);
-    continue;
-  }
-  const [file, anchor] = link.split('#');
-  const lines = read(file).trimEnd().split('\n');
-  if (!anchor) continue;
-  const range = /^L(\d+)(?:-L(\d+))?$/.exec(anchor);
-  assert.ok(range, link);
-  const start = Number(range[1]), end = Number(range[2] || range[1]);
-  assert.ok(start >= 1 && start <= end && end <= lines.length && lines[start - 1].trim(), link);
-  links++;
-}
+require('./docs');
 const point = {fid: 'test', x: 2, y: 1, info: {id: 'yellowKey', cls: 'items'}};
 const start = {flags: {}, items: {yellowKey: 0}, floorId: 'test', x: 1, y: 1,
   hp: 10, atk: 1, def: 1, money: 0, getTileCheckDamage: () => 0,
@@ -140,7 +126,7 @@ assert.equal(tryPickup(after => after.hp--), null);
 assert.equal(tryPickup(after => { after.flags.story = true; }), null);
 assert.equal(tryPickup(() => {}, false), null);
 assert.equal(start.items.yellowKey, 0);
-console.log(`Checked ${goals.length} scores, ${links} code links, safe pickups and module imports`);
+console.log(`Checked ${goals.length} scores, safe pickups and module imports`);
 
 if (process.argv[2] && process.argv[2] !== '--refined') {
   const folder = path.resolve(process.argv[2]);

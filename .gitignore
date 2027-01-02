@@ -11,3 +11,7 @@ __pycache__/
 !package-lock.json
 !model/policy.json
 !tests/verified.json
+!results/51-30313.h5route
+!results/Apeiria-portfolio.h5route
+!results/Apeiria-portfolio.h5route.json
+!results/ten/round-[0-3].json

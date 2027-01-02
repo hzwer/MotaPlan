@@ -2,13 +2,18 @@
   "name": "motaplan",
   "version": "0.1.0",
   "private": true,
-  "description": "An interpretable, goal-conditioned decision policy for 50-floor Magic Tower",
+  "description": "An interpretable 50-floor Magic Tower solver and shared cross-tower planning experiments",
   "engines": { "node": ">=22" },
   "scripts": {
+    "test": "node tests/offline.js",
     "solve": "node cli.js solve",
     "reproduce": "node tools/reproduce.js",
     "verify": "node tools/replay.js",
     "explain": "node tools/explain.js",
-    "check": "node tests/check.js"
+    "check": "node tests/check.js",
+    "bench:profile": "node bench/runtime/profile.js",
+    "bench:plan": "node bench/macro.js",
+    "bench:batch": "node bench/batch.js",
+    "bench:status": "node bench/night-report.js"
   }
 }

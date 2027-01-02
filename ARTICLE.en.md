@@ -48,7 +48,7 @@ GPT’s first idea was much like mine: write a few heuristics and search ahead. 
 
 With 2 HP left.
 
-I watched it grind away for hours. Version 182 found the first winning route, finishing with 8,095 HP. By around version 400, it was finishing with over 20,000 HP. Here’s [how the final algorithm works](README.en.md#core-algorithm).
+I watched it grind away for hours. Version 182 found the first winning route, finishing with 8,095 HP. By around version 400, it was finishing with over 20,000 HP. Here’s [how the final algorithm works](docs/classic.en.md#core-algorithm).
 
 These were the results for the True Ending in Pure Mode when I wrote this. The best human players were still well ahead on the popular objectives. On less conventional ones, like leaving monsters alive, the solver did pretty well.
 

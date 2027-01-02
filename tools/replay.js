@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),http=require('http');
 const {goals,slimeIds}=require('../strategy/objectives');
-async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',timeoutSeconds=600,progress=null,metric='hp',controller=null}={}){
+async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',timeoutSeconds=600,progress=null,metric='hp',controller=null,observer=null}={}){
  dataRoot=path.resolve(dataRoot);
  metric=metric||JSON.parse(fs.readFileSync(path.join(dataRoot,'objective.json'),'utf8')).metric;
  const ranks={yellow_keys:'黄钥匙',blue_keys:'蓝钥匙',monsters:'存活怪物数量',max_stats:'最高攻防和',min_stats:'最低攻防和'};
@@ -42,6 +42,7 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
   });
   await page.goto('http://127.0.0.1:'+port+'/games/51/',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.core&&typeof core==='object'&&core.material?.images?.images?.['hero.png']&&core.initStatus?.maps?.MT1,null,{timeout:120000});
+  if(observer)await observer.before(page,tokens);
   await page.evaluate(({tokens,seed,metric,rank,slimes})=>{
    window.__terminal=null;window.__invalid=null;window.__preRank=null;window.__moves=0;
    const oldMove=core.control.moveOneStep;
@@ -121,6 +122,7 @@ async function simulate(obj,{dataRoot=process.env.MOTA_GAME||'game-delivery',tim
   const expected=rank==='生命'?result.pre_ranking_hp:metric==='min_stats'?1000000000-99999*result.score:result.score;
   if(result.hp!==expected)throw Error('Native ranking conversion mismatch');
   if(metric==='min_moves'&&result.moves!==result.observed_moves)throw Error('Movement callback counter mismatch');
+  if(observer)await observer.after(page,result);
   return{...result,seconds:(Date.now()-start)/1000,errors};
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }
