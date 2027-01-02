@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="336" viewBox="0 0 1120 336" role="img" aria-labelledby="title desc">
+  <title id="title">MotaPlan · 10 towers, 2 verified clears</title>
+  <desc id="desc">Flags mark the 50-floor game and Apeiria. The scores are from game-specific routes.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#101433"/><stop offset=".54" stop-color="#453975"/><stop offset="1" stop-color="#f79087"/>
+    </linearGradient>
+    <pattern id="stars" width="244" height="116" patternUnits="userSpaceOnUse">
+      <path fill="#c6c3ff" d="M12 64h3v3h-3zM152 17h3v3h-3zM203 80h2v2h-2zM89 98h2v2h-2zM50 28h2v2h-2z"/>
+      <path fill="#fff2bc" d="M189 44h3v9h-3zM186 47h9v3h-9z"/>
+    </pattern>
+    <g id="keep">
+      <path fill="#15172f" d="M0 0h20v10h10V0h20v10h10V0h20v32h-6v144H6V32H0z"/>
+      <path fill="#525784" d="M4 4h12v10h18V4h12v10h18V4h12v20H4zM10 34h60v140H10z"/>
+      <path fill="#353960" d="M52 16h24v8H52zM46 34h24v138H46z"/>
+      <path fill="#9598c1" d="M4 4h12v4H4zM34 4h12v4H34zM64 4h12v4H64zM4 20h48v4H4zM10 34h6v138h-6z"/>
+      <path fill="#272946" d="M10 34h60v6H10zM16 50h10v6H16zM58 66h12v6H58zM22 88h14v6H22zM46 110h12v6H46zM16 126h10v6H16z"/>
+      <path fill="currentColor" d="M36 46h8v4h4v22H32V50h4zM36 86h8v4h4v20H32V90h4zM32 126h16v6h6v40H26v-40h6z"/>
+    </g>
+    <g id="flag">
+      <path fill="#ffe59e" d="M38 0v-48h4V0z"/>
+      <path fill="#ff596f" d="M42-46h24v4h18v4h-6v4h-6v4h6v4h6v4H62v-4H42z"/>
+      <path fill="#ffbb84" d="M42-46h24v4H42zM66-42h18v4H66z"/>
+    </g>
+    <g id="heart">
+      <path fill="#ff6475" d="M4 0h8v4h4V0h8v4h4v10h-4v4h-4v4h-4v4h-4v-4H8v-4H4v-4H0V4h4z"/>
+      <path fill="#ffdfbd" d="M4 4h6v4H4z"/>
+    </g>
+    <clipPath id="frame"><rect width="1120" height="336" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <g shape-rendering="crispEdges">
+      <rect width="1120" height="228" fill="url(#sky)"/>
+      <rect width="1120" height="201" fill="url(#stars)"/>
+      <path fill="#ffdf9a" d="M718 42h36v6h10v8h8v12h6v34h-6v12h-8v8h-10v6h-36v-6h-10v-8h-8v-12h-6V68h6V56h8v-8h10z"/>
+      <path fill="#625083" d="M0 170h90v-24h60v-20h58v22h86v22h60v-34h42v-22h46v24h42v28h108v-28h54v-20h28V96h48v18h74v28h58v22h80v-28h48v-26h58v28h80v92H0z"/>
+      <path fill="#35335f" d="M0 182h140v-14h84v18h114v-16h74v-24h24v32h86v-22h78v34h86v-26h76v-20h42v26h82v-16h72v22h110v-28h52v82H0z"/>
+      <g color="#171934">
+        <g transform="translate(52 106)" color="#ffdc83"><use xlink:href="#keep"/><use xlink:href="#flag"/></g>
+        <use xlink:href="#keep" x="156" y="146"/>
+        <g transform="translate(260 70)" color="#ffdc83"><use xlink:href="#keep"/><use xlink:href="#flag"/></g>
+        <use xlink:href="#keep" x="364" y="124"/>
+        <use xlink:href="#keep" x="468" y="156"/>
+        <use xlink:href="#keep" x="572" y="100"/>
+        <use xlink:href="#keep" x="676" y="142"/>
+        <use xlink:href="#keep" x="780" y="116"/>
+        <use xlink:href="#keep" x="884" y="90"/>
+        <use xlink:href="#keep" x="988" y="140"/>
+      </g>
+      <path fill="#10142e" d="M0 220h1120v116H0z"/>
+      <path fill="#a8a6d1" d="M0 216h1120v4H0z"/>
+      <path fill="#303659" d="M0 220h1120v6H0zM424 244h3v72h-3z"/>
+      <use xlink:href="#heart" x="48" y="285"/>
+      <use xlink:href="#heart" x="478" y="285"/>
+    </g>
+    <g font-family="monospace" font-weight="bold">
+      <g fill="#f5f3ff" font-size="24" letter-spacing="2">
+        <text x="46" y="40">10 TOWERS</text>
+        <text x="1072" y="40" text-anchor="end" fill="#ffdf86">2 CLEARED</text>
+      </g>
+      <g fill="#b3bfeb" font-size="22">
+        <text x="48" y="263">50F · REFINED</text>
+        <text x="478" y="263">APEIRIA · 1000F</text>
+      </g>
+      <g fill="#fff0bb" font-size="36">
+        <text x="94" y="311">30,313 HP</text>
+        <text x="524" y="311">2,727,585,580,947,612 HP</text>
+      </g>
+    </g>
+  </g>
+</svg>

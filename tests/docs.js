@@ -6,16 +6,24 @@ const scripts = require('../package.json').scripts;
 const root = path.resolve(__dirname, '..');
 const {createHash} = require('node:crypto');
 const {roster} = require('../bench/strategy/towers');
+const banner = fs.readFileSync(path.join(root, 'ten-towers.svg'), 'utf8');
+const scores = [require('./verified.json').refined.hp.hp, require('../results/Apeiria-portfolio.h5route.json').state.hp]
+  .map(value => value.toLocaleString('en-US'));
+assert.equal(banner.match(/xlink:href="#keep"/g).length, roster().length);
+for (const score of scores) assert.ok(banner.includes(`>${score} HP</text>`));
 const rounds = [0, 1, 2, 3].map(round => require(`../results/ten/round-${round}.json`));
 for (const rows of rounds) assert.deepEqual(rows.map(row => row.name), roster());
 for (const filename of ['README.md', 'README.en.md']) {
-  const chapter = fs.readFileSync(path.join(root, filename), 'utf8').split('## 10')[1].split('\n## ')[0];
+  const content = fs.readFileSync(path.join(root, filename), 'utf8');
+  const image = content.split('\n').find(line => line.endsWith('](ten-towers.svg)'));
+  for (const score of scores) assert.ok(image?.includes(score), filename);
+  const chapter = content.split('## 10')[1].split('\n## ')[0];
   const rows = chapter.split('\n').filter(line => line.startsWith('|')).slice(2);
   assert.equal(rows.length, roster().length);
   for (const [index, result] of rounds.at(-1).entries()) {
     const fields = rows[index].replaceAll('**', '').split('|').map(field => field.trim());
     if (filename === 'README.en.md') assert.equal(fields[1], result.name);
-    assert.deepEqual(fields.slice(2, 6), [`${rounds[0][index].prior.maps} → ${result.floors.length}`,
+    assert.deepEqual(fields.slice(2, 6), [String(result.floors.length),
       result.floors.at(-1), result.state.floorId, result.state.hp.toLocaleString('en-US')]);
   }
 }
